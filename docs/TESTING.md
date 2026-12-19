@@ -11,14 +11,14 @@ Use a native environment with the dependencies installed.
 ```powershell
 python -m pytest -q
 python infrastructure/run_lab_scenarios.py validate
-python eda.py
-python compare_models.py
-python evaluate.py
+python -m evaluation.eda
+python -m evaluation.compare_models
+python -m evaluation.evaluate
 ```
 
-Set `DENSE=1` with the model cached to include FAISS. The [evaluation notes](EVALUATION.md) separate the original results from the current corpus. With Ollama running locally and Qwen downloaded, `python verify_answers.py` sends synthetic prompts to an isolated HTTP server backed by temporary SQLite. Read `answers_current.json` before interpreting the counts. The [lab runbook](#collect-and-verify-kubernetes-lab-observations) describes how to collect a new local dataset for `python evaluate_lab.py` and `python check_fallback.py`. Private observations are excluded from the release.
+Set `DENSE=1` with the model cached to include FAISS. The [evaluation notes](EVALUATION.md) separate the original results from the current corpus. With Ollama running locally and Qwen downloaded, `python -m evaluation.verify_answers` sends synthetic prompts to an isolated HTTP server backed by temporary SQLite. Read `results/answers_current.json` before interpreting the counts. The [lab runbook](#collect-and-verify-kubernetes-lab-observations) describes how to collect a new local dataset for `python -m evaluation.evaluate_lab` and `python -m evaluation.check_fallback`. Private observations are excluded from the release.
 
-`compare_models.py` rewrites `comparison.json`. Use a clean checkout for comparisons. The [dashboard walkthrough](DEPLOYMENT.md#two-minute-walkthrough) also covers persistence across service restarts.
+`evaluation/compare_models.py` rewrites `results/comparison.json`. Use a clean checkout for comparisons. The [dashboard walkthrough](DEPLOYMENT.md#two-minute-walkthrough) also covers persistence across service restarts.
 
 ## Continuous integration
 
@@ -90,7 +90,7 @@ Run cleanup, then repeat step 2 with a fresh pod. Confirm the later control is h
 python infrastructure/review_trial.py BASELINE_ID accept --reason "Ready, zero restarts and success log"
 python infrastructure/review_trial.py FAULT_ID accept --recovery LATER_CONTROL_ID --reason "Restart delay, exit 1 and expected startup error"
 python infrastructure/review_trial.py INVALID_ID reject --reason "Unexpected image fetch failure"
-python compare_models.py --lab private/reviewed.jsonl
+python -m evaluation.compare_models --lab private/reviewed.jsonl
 ```
 
 Exit 2 from capture means evidence did not match. Inspect cause before retrying. Reject unrelated failures, contaminated samples, missing discriminating evidence and repeated observations of an already accepted pod. Keep rejected runs out of model evaluation. Use one reviewer at a time. Keep private/ out of version control.

@@ -1,6 +1,6 @@
 import json
 import pytest
-from lab import SCENARIOS, manifest
+from infrastructure.lab import SCENARIOS, manifest
 
 
 @pytest.mark.parametrize("name", ["crash", "image", "memory", "cpu", "network", "disk", "permission"])

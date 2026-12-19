@@ -6,7 +6,7 @@ import math
 import subprocess
 from typing import Any, Callable
 
-from masking import clean
+from triage.masking import clean
 from collectors.common import (
     MAX_SOURCE_LEN,
     calculate_percentage,

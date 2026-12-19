@@ -19,7 +19,7 @@ from infrastructure.run_lab_scenarios import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
-FIXTURES = ROOT / "fixtures"
+FIXTURES = ROOT / "tests" / "fixtures"
 
 
 def _load_fixture(name: str) -> str:

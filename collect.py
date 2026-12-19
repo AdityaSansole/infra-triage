@@ -14,7 +14,7 @@ from collectors.units import (
     parse_memory_bytes,
     parse_top_pod_containers,
 )
-from masking import clean
+from triage.masking import clean
 
 
 MAX_RESTARTS = 1_000_000

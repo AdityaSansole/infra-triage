@@ -1,7 +1,9 @@
 *
 !*.py
 !requirements.txt
-!notes.tsv
+!triage/
+!triage/*.py
+!triage/notes.tsv
 !collectors/
 !collectors/*.py
 !.streamlit/

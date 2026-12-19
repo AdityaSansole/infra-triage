@@ -1,4 +1,5 @@
-from pilot import schedule
+from pathlib import Path
+from evaluation.pilot import schedule
 from streamlit.testing.v1 import AppTest
 
 
@@ -12,7 +13,7 @@ def test_balanced_pilot():
 
 
 def test_pilot_render():
-    app = AppTest.from_file("pilot.py").run(timeout=30)
+    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "evaluation/pilot.py")).run(timeout=30)
     app.button[0].click().run(timeout=30)
     for _ in range(8):
         app.button[0].click().run(timeout=30)

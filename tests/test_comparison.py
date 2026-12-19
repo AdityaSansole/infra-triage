@@ -1,7 +1,7 @@
 from io import StringIO
 import json
 import pytest
-from compare_models import compare, lab_rows
+from evaluation.compare_models import compare, lab_rows
 
 
 def fixture(*changes):

@@ -25,6 +25,19 @@ The application suggests a documentation check and keeps this case in review. Mi
 
 </details>
 
+## Project structure
+
+| Location | Contents |
+|---|---|
+| `api.py`, `dashboard.py`, `collect.py` | Start the API, open the dashboard or collect a snapshot |
+| [triage/](triage/) | Classification, anomaly detection, masking and retrieval notes |
+| [collectors/](collectors/) | Linux and Kubernetes data collection and unit conversion |
+| [evaluation/](evaluation/) | Benchmark scripts, exploratory analysis, SQL and human pilot |
+| [results/](results/) | Saved benchmark reports and example diagnoses |
+| [tests/](tests/) | Automated checks and sanitized fixtures |
+| [infrastructure/](infrastructure/) and [kubernetes/](kubernetes/) | Local lab tools and bounded fault scenarios |
+| [docs/](docs/) | Technical guides and screenshots |
+
 ## Documentation
 
 | Guide | What you can learn |
@@ -72,4 +85,4 @@ Only two of eight Kubernetes trials had all required metrics. For the remaining 
 
 Local single-user use only. The service lacks authentication. Regex masking is incomplete. Use synthetic data or reviewed lab logs only. Keep raw logs, credentials, cluster configs and local databases out of Git. Never execute generated text. App timestamps record ingestion. Snapshot counts can include repeats.
 
-Aditya Sansole developed this project with implementation and testing assistance from Codex and Antigravity. Design references include [OpenShift Lightspeed](https://github.com/openshift/lightspeed-service) for documentation grounding, [K8sGPT](https://github.com/k8sgpt-ai/k8sgpt) for resource analysis and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) for evidence-driven investigation. [Loghub](https://github.com/logpai/loghub) is a candidate external dataset. No repository code or dataset was copied. The fourteen notes are original summaries and suggested checks. [Each links to its public reference](notes.tsv). Review upstream licenses before redistributing documentation, models or logs.
+Aditya Sansole developed this project with implementation and testing assistance from Codex and Antigravity. Design references include [OpenShift Lightspeed](https://github.com/openshift/lightspeed-service) for documentation grounding, [K8sGPT](https://github.com/k8sgpt-ai/k8sgpt) for resource analysis and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) for evidence-driven investigation. [Loghub](https://github.com/logpai/loghub) is a candidate external dataset. No repository code or dataset was copied. The fourteen notes are original summaries and suggested checks. [Each links to its public reference](triage/notes.tsv). Review upstream licenses before redistributing documentation, models or logs.

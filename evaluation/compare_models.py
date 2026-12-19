@@ -13,8 +13,8 @@ from sklearn.metrics import classification_report, confusion_matrix
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from data import METRICS, TEXT, samples
-from engine import clean
+from triage.data import METRICS, TEXT, samples
+from triage.engine import clean
 
 LABELS = sorted(TEXT)
 
@@ -97,6 +97,6 @@ if __name__ == "__main__":
     if args.lab:
         print(json.dumps(report, indent=2))
     else:
-        Path("comparison.json").write_text(json.dumps(report, indent=2), encoding="utf8")
+        Path("results/comparison.json").write_text(json.dumps(report, indent=2), encoding="utf8")
         for name, scores in report["models"].items():
             print(name, round(scores["macro_f1"], 4), scores["recall"]["cpu"])

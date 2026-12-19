@@ -4,8 +4,8 @@ import pandas as pd
 from fastapi import FastAPI, Query
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from sqlalchemy import create_engine, MetaData, Table, Column, Integer, String, JSON, select
-from data import samples
-from engine import clean, diagnose, partial_review
+from triage.data import samples
+from triage.engine import clean, diagnose, partial_review
 
 app = FastAPI(title="Infra Triage")
 db = create_engine(os.getenv("DATABASE_URL", "sqlite:///triage.db"))

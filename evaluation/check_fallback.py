@@ -1,8 +1,8 @@
 """Replay private snapshots locally. Export counts only, never raw messages."""
 import json
 from pathlib import Path
-from engine import partial_review, search
-from verify_answers import UNKNOWN
+from triage.engine import partial_review, search
+from evaluation.verify_answers import UNKNOWN
 
 
 def replay(rows):

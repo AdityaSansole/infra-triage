@@ -1,6 +1,6 @@
 """Compare simulation assumptions to user-reviewed case history."""
 import pandas as pd
-from data import samples, METRICS
+from triage.data import samples, METRICS
 
 
 def summarize(df):

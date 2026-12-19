@@ -5,8 +5,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
 import api
-import engine
-from data import samples
+from triage import engine
+from triage.data import samples
 
 api.db = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
 api.schema.create_all(api.db)

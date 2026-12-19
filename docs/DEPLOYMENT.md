@@ -51,7 +51,7 @@ docker compose restart api
 docker compose up -d --wait --wait-timeout 240
 $cases = Invoke-RestMethod "$base/history"
 if ($full.id -notin $cases.id) { throw "Expected case missing" }
-Get-Content -Raw analysis.sql | docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1
+Get-Content -Raw evaluation/analysis.sql | docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1
 docker compose down
 ```
 

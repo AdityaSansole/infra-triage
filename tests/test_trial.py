@@ -21,7 +21,7 @@ def test_faults_need_evidence():
 
 
 def test_lab_evaluation_counts_deferred_runs(tmp_path):
-    from evaluate_lab import evaluate
+    from evaluation.evaluate_lab import evaluate
     path = tmp_path / "sample.jsonl"
     healthy = dict(run_id="a", label="normal", message="health check passed", cpu=12,
                    memory=34, disk=50, restarts=0)

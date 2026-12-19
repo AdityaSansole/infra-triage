@@ -70,7 +70,7 @@ if __name__ == "__main__":
                     break
                 time.sleep(.05)
             results = verify(sock.getsockname()[1])
-            Path("answers_current.json").write_text(json.dumps(results, indent=2), encoding="utf8")
+            Path("results/answers_current.json").write_text(json.dumps(results, indent=2), encoding="utf8")
         finally:
             server.should_exit = True
             thread.join(10)

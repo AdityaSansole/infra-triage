@@ -46,20 +46,20 @@ The [retrieval rules](RAG_PIPELINE.md) decide whether a fault has sufficient sup
 
 ## Persistence
 
-The `cases` table has an integer primary key (`id`), a UTC ingestion timestamp (`created_utc`), and two JSON columns (`evidence` and `result`). The API inserts a new row for every submission. The [SQL example](../analysis.sql) groups observations by hour, resource and category. Repeated submissions can describe one incident.
+The `cases` table has an integer primary key (`id`), a UTC ingestion timestamp (`created_utc`), and two JSON columns (`evidence` and `result`). The API inserts a new row for every submission. The [SQL example](../evaluation/analysis.sql) groups observations by hour, resource and category. Repeated submissions can describe one incident.
 
 ## Repository map
 
 | File | Purpose |
 |---|---|
-| data.py | Seeded simulation, message partitions and numeric features |
+| triage/data.py | Seeded simulation, message partitions and numeric features |
 | collect.py | One-shot host or Kubernetes collection with review |
-| engine.py, notes.tsv | ML, retrieval, original pipe-delimited notes, citation validation |
+| triage/engine.py, triage/notes.tsv | ML, retrieval, original pipe-delimited notes, citation validation |
 | api.py, dashboard.py | HTTP routes, SQL storage and Streamlit review |
-| eda.py, analysis.sql | Descriptive analysis and PostgreSQL aggregation |
-| evaluate.py, results_release.json | Repeatable benchmark and recorded metrics |
-| test_system.py, test_dashboard.py | Collector-to-API integration, storage, split, fallback and UI tests |
-| test_engine.py, test_collect.py | Credential masking, draft validation and offline collector tests |
+| evaluation/eda.py, evaluation/analysis.sql | Descriptive analysis and PostgreSQL aggregation |
+| evaluation/evaluate.py, results/results_release.json | Repeatable benchmark and recorded metrics |
+| tests/test_system.py, tests/test_dashboard.py | Collector-to-API integration, storage, split, fallback and UI tests |
+| tests/test_engine.py, tests/test_collect.py | Credential masking, draft validation and offline collector tests |
 | Dockerfile, compose.yaml | Tested PostgreSQL deployment with API and UI health checks |
-| verify_answers.py, check_fallback.py, pilot.py | HTTP generation tests, partial evidence replay and local human pilot |
+| evaluation/verify_answers.py, evaluation/check_fallback.py, evaluation/pilot.py | HTTP generation tests, partial evidence replay and local human pilot |
 | infrastructure/, kubernetes/ | Lab setup, fault scenarios, evidence capture and recovery checks |

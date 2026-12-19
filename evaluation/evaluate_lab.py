@@ -2,9 +2,9 @@
 import json
 from pathlib import Path
 
-from compare_models import lab_rows, build, compare
-from data import samples, METRICS
-from engine import models
+from evaluation.compare_models import lab_rows, build, compare
+from triage.data import samples, METRICS
+from triage.engine import models
 
 
 def evaluate(path):

@@ -8,7 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from masking import clean
+from triage.masking import clean
 from infrastructure.capture_trial import matches, LABELS, SCENARIO_TARGETS
 
 

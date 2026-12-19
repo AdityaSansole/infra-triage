@@ -8,19 +8,21 @@ Release review, 19 December 2026. The evidence covers a single local environment
 
 | Experiment | Observed result | Limit |
 |---|---|---|
-| [Synthetic classification](../results_release.json) | Random Forest macro-F1 0.932, majority baseline 0.028. CPU recall 10/20 | 480 training rows, 160 test rows and just 16 distinct held-out test messages |
-| [Model comparison](../comparison.json) | Combined logistic regression scored 0.994 macro-F1 on the same split | Strong synthetic correlations. More independent lab observations are needed before switching models |
+| [Synthetic classification](../results/results_release.json) | Random Forest macro-F1 0.932, majority baseline 0.028. CPU recall 10/20 | 480 training rows, 160 test rows and just 16 distinct held-out test messages |
+| [Model comparison](../results/comparison.json) | Combined logistic regression scored 0.994 macro-F1 on the same split | Strong synthetic correlations. More independent lab observations are needed before switching models |
 | Isolation Forest | Flagged 51/140 simulated faults and 2/20 healthy snapshots | Resource usage alone misses several kinds of failure |
-| [Kubernetes trials](../lab_results.json) | Complete measurements for 2/8 trials. Both were flagged as anomalous, including the healthy control | One observation per class. The healthy false positive suggests baseline drift |
-| [Text-only fallback](../fallback_results.json) | Each retrieval method suggested the correct family on 5/6 incomplete cases, withheld one and withheld all six unsupported prompts | Same six lab rows replayed under both methods. All remained review-only |
-| [Expanded retrieval](../results_release.json) | On 14 queries, TF-IDF hit 11 at rank one and 11 in the top three. MiniLM with FAISS hit 13 and 14 respectively | A relevant category with positive score counts, even if a more specific note would be better |
+| [Kubernetes trials](../results/lab_results.json) | Complete measurements for 2/8 trials. Both were flagged as anomalous, including the healthy control | One observation per class. The healthy false positive suggests baseline drift |
+| [Text-only fallback](../results/fallback_results.json) | Each retrieval method suggested the correct family on 5/6 incomplete cases, withheld one and withheld all six unsupported prompts | Same six lab rows replayed under both methods. All remained review-only |
+| [Expanded retrieval](../results/results_release.json) | On 14 queries, TF-IDF hit 11 at rank one and 11 in the top three. MiniLM with FAISS hit 13 and 14 respectively | A relevant category with positive score counts, even if a more specific note would be better |
 | Dense triage | 110/160 synthetic rows produced hypotheses. All 110 matched the label. Warm p50 135 ms and p95 373 ms | In-process timing excludes initialization, network, SQL and generation. The other 50 include no-alert decisions |
 
-Each of seven families has two [original notes](../notes.tsv) with a public reference. The [original benchmark](../results.json) used seven notes. Compare retrieval methods within the same corpus. For example, both modes saw “RAM ceiling exceeded” on the expanded corpus. TF-IDF found no positive relevant match and MiniLM ranked memory first. For “pod stuck restarting”, MiniLM ranked the right family second. An increase in overall recall can still leave an individual engineer without a useful first result.
+Each of seven families has two [original notes](../triage/notes.tsv) with a public reference. The [original benchmark](../results/results.json) used seven notes. Compare retrieval methods within the same corpus. For example, both modes saw “RAM ceiling exceeded” on the expanded corpus. TF-IDF found no positive relevant match and MiniLM ranked memory first. For “pod stuck restarting”, MiniLM ranked the right family second. An increase in overall recall can still leave an individual engineer without a useful first result.
 
 ## Generated diagnoses
 
-[First run](../answers_baseline.json) · [Release run](../answers_release.json) · [HTTP harness](../verify_answers.py)
+[First run](../results/answers_baseline.json) · [Release run](../results/answers_release.json) · [HTTP harness](../evaluation/verify_answers.py)
+
+The archived examples omit the former permission reference URL. The measured outputs and scores are unchanged. The current source note links to the Linux audit search manual.
 
 The harness starts a temporary FastAPI service and SQLite database and requests local Qwen 2.5 1.5B drafts using TF-IDF. Seven short synthetic cases cover the supported families. Six unrelated messages probe abstention. Inputs overlap the training vocabulary.
 
@@ -55,7 +57,7 @@ Codex reviewed the saved outputs against the supplied symptoms and retrieved not
 
 ## Deployment verification
 
-The native suite passed **100 tests** with three Python 3.13 dependency deprecation warnings. An early Compose request arrived before Uvicorn was serving. After adding readiness checks, a fresh Compose deployment passed all three health checks. A memory case persisted across PostgreSQL 16 and API restarts. Streamlit's app test inside the UI container read the live API, displayed four metrics and showed the memory hypothesis. The [walkthrough](DEPLOYMENT.md#two-minute-walkthrough) then produced a high-priority memory hypothesis, a review-only memory match and an unsupported USB event. The [SQL query](../analysis.sql) counted two deferred snapshots out of those three. The temporary test stack and its synthetic volume were removed.
+The native suite passed **100 tests** with three Python 3.13 dependency deprecation warnings. An early Compose request arrived before Uvicorn was serving. After adding readiness checks, a fresh Compose deployment passed all three health checks. A memory case persisted across PostgreSQL 16 and API restarts. Streamlit's app test inside the UI container read the live API, displayed four metrics and showed the memory hypothesis. The [walkthrough](DEPLOYMENT.md#two-minute-walkthrough) then produced a high-priority memory hypothesis, a review-only memory match and an unsupported USB event. The [SQL query](../evaluation/analysis.sql) counted two deferred snapshots out of those three. The temporary test stack and its synthetic volume were removed.
 
 ## Human pilot
 
@@ -64,7 +66,7 @@ One reviewer completed a two-case chat exercise, first with logs alone and then 
 The separate eight-question protocol below has been tested by automation. It still needs independent human sessions. Launch it in the native environment.
 
 ```powershell
-python -m streamlit run pilot.py --server.address 127.0.0.1 --server.port 8502
+python -m streamlit run evaluation/pilot.py --server.address 127.0.0.1 --server.port 8502
 ```
 
 Each consenting reviewer sees eight unique prompts across four symptom families. Each family contributes one logs-only and one note-assisted question. The order and options vary by seed. The assisted condition displays the curated note and check. It tests decision support with a note, without measuring LLM latency. A wrong answer or timeout receives 120 seconds. The server timer includes rendering and network delay.
@@ -79,7 +81,7 @@ On 18 December 2026, the lab reproduced seven faults and a healthy control. This
 
 The experiment used a temporary single-node kind v0.33.0 cluster with Kubernetes v1.37.0 and a dedicated kubeconfig. The Linux amd64 image archive resolved a multi-platform import failure. Metrics Server v0.9.1 used the node's public kubelet certificate and hostname. All five preflight checks passed. Both the Metrics API and kubectl top returned real pod measurements. All eight manifests passed offline validation. The temporary cluster was deleted after capture.
 
-The Debian 13 kind node ran systemd. Both Linux collectors worked there. During the sample, CPU was 45.5%, memory 35.3% and root usage 2.2% according to psutil. The systemd query reported zero failed services and the journal query succeeded. These are Linux node observations in a Docker lab. RHEL and SELinux behavior remain untested.
+The Debian 13 kind node ran systemd. Both Linux collectors worked there. During the sample, CPU was 45.5%, memory 35.3% and root usage 2.2% according to psutil. The systemd query reported zero failed services and the journal query succeeded. These are Linux node observations in a Docker lab. SELinux enforcement was not tested in this lab.
 
 ### Observed outcomes
 
@@ -98,7 +100,7 @@ After each fault, the lab removed the labeled workload and a fresh healthy pod p
 
 ### What the models could score
 
-Run `python evaluate_lab.py` with the local reviewed file. The [saved aggregate report](../lab_results.json) contains no raw log messages. The training set remained synthetic.
+Run `python -m evaluation.evaluate_lab` with the local reviewed file. The [saved aggregate report](../results/lab_results.json) contains no raw log messages. The training set remained synthetic.
 
 - Only the healthy and high-CPU cases had complete measurements. Both combined classifiers got those two right. Six cases lacked CPU, memory and disk readings, so the combined classifier could not score them. Complete-input coverage was 2/8.
 - Offline text-only Random Forest predicted 8/8 and logistic regression 7/8. Logistic regression called high CPU a crash. Each class has one observation, and some workload text resembles the synthetic training examples. These counts cannot establish production accuracy.
@@ -106,13 +108,13 @@ Run `python evaluate_lab.py` with the local reviewed file. The [saved aggregate 
 
 ### Follow-up with incomplete measurements
 
-The [text-only fallback](../fallback_results.json) requires the predicted category and retrieved note to agree. Both TF-IDF and MiniLM suggested the right family for five of the six incomplete trials and withheld a suggestion for the sixth. All six stayed in review. Repeated trials with independent workloads are needed to estimate accuracy.
+The [text-only fallback](../results/fallback_results.json) requires the predicted category and retrieved note to agree. Both TF-IDF and MiniLM suggested the right family for five of the six incomplete trials and withheld a suggestion for the sixth. All six stayed in review. Repeated trials with independent workloads are needed to estimate accuracy.
 
 The capture and review scripts check the evidence, preserve missing measurements and reject duplicate accepted pod observations. See the [lab runbook](TESTING.md#collect-and-verify-kubernetes-lab-observations) and [scenario definitions](DEPLOYMENT.md#disposable-kubernetes-lab-scenarios).
 
 ## Measured results
 
-Windows CPU run with Python 3.13.15, scikit-learn 1.9.0, sentence-transformers 6.1.0 and FAISS 1.15.1. See [release benchmark](../results_release.json). The following table uses synthetic labels and authored queries.
+Windows CPU run with Python 3.13.15, scikit-learn 1.9.0, sentence-transformers 6.1.0 and FAISS 1.15.1. See [release benchmark](../results/results_release.json). The following table uses synthetic labels and authored queries.
 
 | Measure | Observed | Interpretation |
 |---|---:|---|
@@ -126,4 +128,4 @@ Windows CPU run with Python 3.13.15, scikit-learn 1.9.0, sentence-transformers 6
 | Cases with a hypothesis | 110/160 | 110 matched the simulated class. This does not verify root cause |
 | Warm p50 / p95 | 135 / 373 ms | In-process dense triage excluding initialization, HTTP, SQL and generation |
 
-The generator encodes strong correlations. Repeated templates make these results optimistic. In a separate [HTTP evaluation](../answers_release.json), local Qwen produced seven drafts with matching citation IDs. Six met the full review rubric. See [limitations and latency](#generated-diagnoses). The project has no production accuracy or time-savings estimate.
+The generator encodes strong correlations. Repeated templates make these results optimistic. In a separate [HTTP evaluation](../results/answers_release.json), local Qwen produced seven drafts with matching citation IDs. Six met the full review rubric. See [limitations and latency](#generated-diagnoses). The project has no production accuracy or time-savings estimate.

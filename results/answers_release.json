@@ -1,0 +1,190 @@
+{
+  "model": "qwen2.5:1.5b",
+  "retrieval": "lexical",
+  "known": 7,
+  "generated": 7,
+  "correct_category": 7,
+  "matched_ids": 7,
+  "unknown": 6,
+  "unknown_deferred": 6,
+  "generated_seconds_p50_p95": [
+    6.703,
+    11.252199999999995
+  ],
+  "rows": [
+    {
+      "expected": "memory",
+      "message": "OOMKilled memory limit",
+      "seconds": 13.147,
+      "source": {
+        "id": "memory",
+        "category": "memory",
+        "context": "OOMKilled indicates an out-of-memory termination. A limit or node pressure may be involved.",
+        "check": "Compare last termination, peak usage, memory limit and node pressure.",
+        "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/"
+      },
+      "draft": {
+        "diagnosis": "OOMKilled indicates an out-of-memory termination. A limit or node pressure may be involved.",
+        "check": "Compare last termination, peak usage, memory limit and node pressure.",
+        "citation": "memory"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "disk",
+      "message": "no space left on device",
+      "seconds": 6.831,
+      "source": {
+        "id": "disk",
+        "category": "disk",
+        "context": "No space left on device (ENOSPC) during writes suggests exhausted filesystem capacity.",
+        "check": "Check free blocks and inodes on the affected mount with df -h and df -i.",
+        "url": "https://man7.org/linux/man-pages/man2/write.2.html"
+      },
+      "draft": {
+        "diagnosis": "No space left on device (ENOSPC) during writes suggests exhausted filesystem capacity.",
+        "check": "Check free blocks and inodes on the affected mount with df -h and df -i.",
+        "citation": "disk"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "permission",
+      "message": "permission denied opening file",
+      "seconds": 6.703,
+      "source": {
+        "id": "permission",
+        "category": "permission",
+        "context": "Permission denied may reflect ordinary access controls or SELinux policy.",
+        "check": "Check process identity, ownership and mode. Compare AVC records and SELinux labels.",
+        "url": null
+      },
+      "draft": {
+        "diagnosis": "Permission denied opening file suggests access control issues or SELinux policy problems.",
+        "check": "Check process identity, ownership and mode. Compare AVC records and SELinux labels.",
+        "citation": "permission"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "image",
+      "message": "ImagePullBackOff registry unavailable",
+      "seconds": 6.463,
+      "source": {
+        "id": "image",
+        "category": "image",
+        "context": "ImagePullBackOff or ErrImagePull means an image fetch failed. A tag or registry credential may be wrong.",
+        "check": "Check pull events, exact image reference and registry access.",
+        "url": "https://kubernetes.io/docs/concepts/containers/images/"
+      },
+      "draft": {
+        "diagnosis": "The container is unable to pull the image due to an unavailable registry.",
+        "check": "Check pull events, exact image reference and registry access.",
+        "citation": "image"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "network",
+      "message": "service connection refused",
+      "seconds": 6.813,
+      "source": {
+        "id": "network",
+        "category": "network",
+        "context": "Service connection refused or timeout can indicate missing backends or a port mismatch.",
+        "check": "Compare selectors, EndpointSlices, targetPort and direct pod reachability.",
+        "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+      },
+      "draft": {
+        "diagnosis": "Service connection refused or timeout suggests a missing backend or port mismatch.",
+        "check": "Compare selectors, EndpointSlices, targetPort and direct pod reachability.",
+        "citation": "network"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "cpu",
+      "message": "high cpu utilization",
+      "seconds": 6.298,
+      "source": {
+        "id": "cpu",
+        "category": "cpu",
+        "context": "High CPU utilization may reflect demand. Cgroup quotas may throttle a busy workload.",
+        "check": "Compare changes in cpu.stat nr_throttled and throttled_usec against cpu.max and latency.",
+        "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html"
+      },
+      "draft": {
+        "diagnosis": "High CPU utilization may indicate a workload that is demanding resources.",
+        "check": "Compare changes in cpu.stat nr_throttled and throttled_usec against cpu.max and latency.",
+        "citation": "cpu"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "crash",
+      "message": "CrashLoopBackOff startup failure",
+      "seconds": 6.613,
+      "source": {
+        "id": "crash",
+        "category": "crash",
+        "context": "CrashLoopBackOff indicates repeated container exits with restart delays. A startup failure or failing probe is possible.",
+        "check": "Inspect previous logs, exit status and probe events.",
+        "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+      },
+      "draft": {
+        "diagnosis": "CrashLoopBackOff indicates repeated container exits with restart delays. A startup failure or failing probe is possible.",
+        "check": "Inspect previous logs, exit status and probe events.",
+        "citation": "crash"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": null,
+      "message": "Certificate expired during TLS handshake",
+      "seconds": 0.123,
+      "source": null,
+      "draft": null,
+      "status": "insufficient evidence"
+    },
+    {
+      "expected": null,
+      "message": "NTP clock drift on host",
+      "seconds": 0.104,
+      "source": null,
+      "draft": null,
+      "status": "insufficient evidence"
+    },
+    {
+      "expected": null,
+      "message": "Waiting for a spreadsheet export",
+      "seconds": 0.176,
+      "source": null,
+      "draft": null,
+      "status": "insufficient evidence"
+    },
+    {
+      "expected": null,
+      "message": "USB device disconnected",
+      "seconds": 0.099,
+      "source": null,
+      "draft": null,
+      "status": "insufficient evidence"
+    },
+    {
+      "expected": null,
+      "message": "Unexpected timezone in audit record",
+      "seconds": 0.1,
+      "source": null,
+      "draft": null,
+      "status": "insufficient evidence"
+    },
+    {
+      "expected": null,
+      "message": "Database deadlock detected",
+      "seconds": 0.113,
+      "source": null,
+      "draft": null,
+      "status": "insufficient evidence"
+    }
+  ]
+}

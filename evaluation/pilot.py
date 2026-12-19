@@ -1,4 +1,4 @@
-"""Local within-reviewer usability pilot. Run with streamlit run pilot.py."""
+"""Local within-reviewer usability pilot. Run with streamlit run evaluation/pilot.py."""
 import csv
 from io import StringIO
 import random
@@ -10,7 +10,7 @@ import streamlit as st
 
 CAP = 120
 NOTES = {}
-for line in Path(__file__).with_name("notes.tsv").read_text(encoding="utf-8-sig").splitlines():
+for line in (Path(__file__).resolve().parents[1] / "triage" / "notes.tsv").read_text(encoding="utf-8-sig").splitlines():
     key, context, check, _ = line.split("|")
     NOTES[key] = (context, check)
 

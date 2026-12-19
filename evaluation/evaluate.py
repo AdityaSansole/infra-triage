@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 from sklearn.metrics import classification_report, average_precision_score, f1_score
 from sklearn.dummy import DummyClassifier
-from engine import models, search, diagnose, Search
-from data import samples, METRICS
+from triage.engine import models, search, diagnose, Search
+from triage.data import samples, METRICS
 
 queries = {
     "crash": ["pod stuck restarting", "application keeps exiting on boot"],
@@ -57,5 +57,5 @@ if __name__ == "__main__":
             correct += int(result["source"]["category"] == test.label[i])
     report.update(hypotheses=accepted, label_matches=correct,
                   warm_ms_p50_p95=np.percentile(durations, [50, 95]).tolist())
-    Path("results_current.json").write_text(json.dumps(report, indent=2), encoding="utf8")
+    Path("results/results_current.json").write_text(json.dumps(report, indent=2), encoding="utf8")
     print(json.dumps(report, indent=2))

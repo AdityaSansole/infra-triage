@@ -9,7 +9,7 @@ from typing import Any, Callable
 
 import psutil
 
-from masking import clean
+from triage.masking import clean
 from collectors.common import (
     run as default_run,
     validate_percent,

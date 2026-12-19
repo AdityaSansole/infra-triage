@@ -2,7 +2,7 @@ import json
 from unittest.mock import Mock
 
 import pytest
-import engine
+from triage import engine
 
 
 def test_two_sources_per_family():
