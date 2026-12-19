@@ -13,6 +13,8 @@ import xml.etree.ElementTree as ET
 
 import psutil
 
+from triage.incidents import IncidentBook, correlate
+
 LIMITS = {"cpu": 90, "memory": 90, "disk": 95}
 LABELS = {"cpu": "CPU", "memory": "Memory", "disk": "System disk"}
 TIPS = {
@@ -116,6 +118,7 @@ class Monitor:
         self.lock = threading.RLock()
         self.stop = threading.Event()
         self.history = deque(maxlen=180)
+        self.incidents = IncidentBook()
         self.events = deque(maxlen=100)
         self.seen = deque(maxlen=300)
         self.pending, self.active = {}, {}
@@ -142,15 +145,31 @@ class Monitor:
                         self.active.pop(key)
                         self.add(key, sample["time"], f"{LABELS[key]} recovered to {value}%.", "Keep watching for another increase.")
 
-    def add(self, kind, when, message, tip):
-        self.events.appendleft(dict(kind=kind, time=when, message=message, tip=tip))
+    def add(self, kind, when, message, tip, *, key=None, context=None):
+        event = dict(kind=kind, time=when, message=message, tip=tip)
+        self.events.appendleft(event)
+        if kind in LIMITS and kind not in self.active:
+            self.incidents.recover(kind, when, message)
+        elif kind != "start":
+            self.incidents.report(key or (kind,), event, context)
+
+    def incident_list(self):
+        with self.lock:
+            return self.incidents.snapshot()
+
+    def change_status(self, uid, status):
+        with self.lock:
+            return self.incidents.update(uid, status, stamp())
 
     def failures(self, records):
         with self.lock:
-            for identity, when, name, action in sorted(records, key=lambda r: r[1]):
+            fresh = [r for r in records if r[0] not in self.seen]
+            matches = correlate(fresh, list(self.history))
+            for identity, when, name, action in sorted(fresh, key=lambda r: r[1]):
                 if identity not in self.seen:
                     self.seen.append(identity)
-                    self.add("failure", when, f"{name} {action}.", TIPS["failure"])
+                    self.add("failure", when, f"{name} {action}.", TIPS["failure"],
+                             key=("failure", name, action), context=matches.get(identity))
             self.failure_status = "Checking recent OS failure reports every 15 seconds"
 
     def run(self):

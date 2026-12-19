@@ -39,6 +39,45 @@ def render():
     panel(monitor)
 
 
+def incident_panel(monitor):
+    items = monitor.incident_list()
+    unresolved = [item for item in items if item["status"] != "Resolved"]
+    with st.container(border=True):
+        st.subheader("Incidents")
+        st.caption(f"{len(unresolved)} active / {len(items) - len(unresolved)} resolved in this session")
+        if not items:
+            st.write("No alerts or application failures recorded yet.")
+            return
+        show_all = st.checkbox("Include resolved incidents", value=False)
+        visible = unresolved + [i for i in items if i["status"] == "Resolved"] if show_all else unresolved
+        if not visible:
+            st.success("No active incidents. Include resolved incidents to review past events.")
+            return
+        rows = {i["id"]: i for i in visible}
+        def label(uid):
+            item = rows[uid]
+            return f"#{uid} / {item['status']} / {item['title']} ({item['count']} reports)"
+        uid = st.selectbox("Choose an incident", list(rows), format_func=label)
+        item = rows[uid]
+        if item["status"] != "Resolved":
+            st.write(item["tip"])
+        with st.expander("Timeline and supporting readings", expanded=True):
+            st.caption("Times in UTC. A nearby host reading gives context but cannot prove the cause.")
+            for when, message in list(item["timeline"])[-6:]:
+                st.text(when[:19].replace("T", " ") + "  " + message)
+        if item["status"] == "Resolved":
+            return
+        if item["status"] == "Open":
+            st.button("Start investigation", key=f"investigate-{uid}",
+                      on_click=monitor.change_status, args=(uid, "Investigating"))
+        if item["kind"] == "failure":
+            st.caption("Confirm recovery only after checking that the application works again.")
+            st.button("Confirm recovery", key=f"resolve-{uid}",
+                      on_click=monitor.change_status, args=(uid, "Resolved"))
+        else:
+            st.caption("This incident closes automatically when usage returns below the recovery threshold.")
+
+
 @st.fragment(run_every=5)
 def panel(monitor):
     if monitor.stop.is_set():
@@ -63,6 +102,7 @@ def panel(monitor):
         st.warning(f"{LABELS[key]} under sustained pressure. {TIPS[key]}")
     if not active:
         st.info("No sustained resource alerts." if not monitor.pending else "High reading detected. Checking whether it lasts 30 seconds.")
+    incident_panel(monitor)
     st.write("**Ask about this session**")
     question = st.text_input("Question", placeholder="Which app is using the most memory?", label_visibility="collapsed")
     if question.strip():

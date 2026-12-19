@@ -92,6 +92,12 @@ Open **Live monitor** on the [native dashboard](http://127.0.0.1:8501) and selec
 
 The dashboard process shares up to 180 samples and 100 events across local tabs. Closing a tab leaves monitoring running. Select **Stop and clear monitoring history** or stop the Streamlit process to end collection. History is held in memory and separate from saved manual checks. Direct remote sessions and the Compose profile disable this view. Do not expose the local dashboard through a proxy.
 
+### Investigate a live incident
+
+Open **Live monitor** and start monitoring. The **Incidents** panel appears after the first sample. Repeated reports for the same application name and failure type share one incident. Select **Start investigation** to track a problem. After verifying that the app works again, select **Confirm recovery**. A new report reopens it. Select **Include resolved incidents** to see past recoveries.
+
+Resource incidents close when usage falls more than three percentage points below the alert threshold. The timeline shows the six latest entries. The monitor retains up to 100 incident groups and 20 entries per group in memory. Stopping monitoring clears the session. This feature never restarts processes or changes settings.
+
 ## What the lab uncovered
 
 Only two of eight Kubernetes trials had all required metrics. For the remaining six, the text-only fallback suggested the correct fault family five times and withheld one suggestion. All six stayed in review. [See the observations and limitations](docs/EVALUATION.md#linux-and-kubernetes-lab-results).

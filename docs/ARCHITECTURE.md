@@ -48,6 +48,12 @@ The [retrieval rules](RAG_PIPELINE.md) decide whether a fault has sufficient sup
 
 The `cases` table has an integer primary key (`id`), a UTC ingestion timestamp (`created_utc`), and two JSON columns (`evidence` and `result`). The API inserts a new row for every submission. The [SQL example](../evaluation/analysis.sql) groups observations by hour, resource and category. Repeated submissions can describe one incident.
 
+## Local incident correlation
+
+The [monitor](../triage/live.py) removes duplicate OS record IDs before the [incident book](../triage/incidents.py) groups failures by application name and failure type. Different processes with the same name can share a group. Resource alerts have separate groups for CPU, memory and disk. The grouping design draws on [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/). No additional service is required.
+
+[pandas.merge_asof](https://pandas.pydata.org/docs/reference/api/pandas.merge_asof.html) matches each failure to the latest host sample at or before its timestamp, within 30 seconds. A missing match stays unknown. Host readings cannot establish which process caused a failure. The session queue is separate from the SQL history of manual checks.
+
 ## Repository map
 
 | File | Purpose |
