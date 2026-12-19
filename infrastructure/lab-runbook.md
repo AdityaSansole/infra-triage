@@ -1,4 +1,4 @@
-# Phase 3B · Collect and verify lab observations
+# Collect and verify Kubernetes lab observations
 
 Run these PowerShell commands from the project root. Use the private kubeconfig of a disposable local kind cluster. Never point this exercise at a shared cluster. Confirm the server is the loopback endpoint of the intended node before applying anything. The context name alone is insufficient.
 

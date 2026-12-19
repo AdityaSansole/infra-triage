@@ -35,7 +35,7 @@ $full.result, $partial.result, $unknown.result | Select-Object status, severity,
 1. Inspect the first ID. Memory at 98% makes this a high-priority hypothesis. Open the reference. A sample taken after a restart cannot establish the earlier peak. Ask for the termination reason, limit and node events.
 2. Inspect the second ID. An unknown disk percentage stays null. Look for a memory suggestion labeled for review. The full prediction and anomaly flag are absent. A true zero would have a different meaning.
 3. Inspect the third ID. A disconnected USB device offers no evidence of exhausted storage. The assistant should withhold a source and draft. A classifier vote alone cannot justify advice.
-4. Select **Add 16 demo snapshots** and filter by evidence source. Explain why a high classifier vote can coexist with no anomaly. Use [the field report](ANTIGRAVITY_PHASE3B_REPORT.md) to contrast a real missing image with a CPU saturation event.
+4. Select **Add 16 demo snapshots** and filter by evidence source. Explain why a high classifier vote can coexist with no anomaly. Use [the field report](docs/lab-results.md) to contrast a real missing image with a CPU saturation event.
 
 ## Verify persistence and analytics
 
@@ -65,4 +65,4 @@ python compare_models.py
 python evaluate.py
 ```
 
-Set `DENSE=1` with the model cached to include FAISS. The [evaluation notes](EVALUATION.md) separate the original results from the current corpus. With Ollama running locally and Qwen downloaded, `python verify_answers.py` sends synthetic prompts to an isolated HTTP server backed by temporary SQLite. Read `answers_current.json` before interpreting the counts. The [lab runbook](infrastructure/phase3b_runbook.md) describes how to collect a new local dataset for `python evaluate_lab.py` and `python check_fallback.py`. Private observations are excluded from the release.
+Set `DENSE=1` with the model cached to include FAISS. The [evaluation notes](EVALUATION.md) separate the original results from the current corpus. With Ollama running locally and Qwen downloaded, `python verify_answers.py` sends synthetic prompts to an isolated HTTP server backed by temporary SQLite. Read `answers_current.json` before interpreting the counts. The [lab runbook](infrastructure/lab-runbook.md) describes how to collect a new local dataset for `python evaluate_lab.py` and `python check_fallback.py`. Private observations are excluded from the release.

@@ -2,11 +2,13 @@
 
 [![Tests](https://github.com/AdityaSansole/infra-triage/actions/workflows/ci.yml/badge.svg)](https://github.com/AdityaSansole/infra-triage/actions/workflows/ci.yml)
 
-**AI-powered Linux and Kubernetes infrastructure troubleshooting assistant**
+**Linux and Kubernetes troubleshooting with machine learning and retrieval-augmented generation**
 
-A pod has restarted after an OOM kill. Was its memory limit too low, or was the node under pressure? Infra Triage helps a support engineer decide what to measure next. It connects a masked snapshot to a fault hypothesis, a documented check and an incident history. The engineer verifies the cause. The assistant has no remediation privileges.
+[Aditya Sansole](https://github.com/AdityaSansole) · [Quick demo](DEMO.md) · [Evaluation](EVALUATION.md) · [Kubernetes lab](infrastructure/lab-runbook.md)
 
-[Two-minute demo](DEMO.md) · [Seven-day guide](GUIDE.md) · [Evaluation](EVALUATION.md) · [Progress](PROGRESS.md) · [Résumé and interview prep](PORTFOLIO.md) · [Contributor guides](ai-guide/README.md)
+Infra Triage turns logs, Kubernetes events and resource metrics into a suggested diagnosis, a documented next check and a case history filterable by source. It runs locally and leaves remediation to the engineer.
+
+For example, an `OOMKilled` event tells you how a container stopped. To investigate why, the assistant points you to the previous memory peak, the configured limit and node pressure. When measurements are missing, it can suggest a relevant reference while keeping the case in review.
 
 ## Dashboard
 
@@ -29,7 +31,7 @@ A disposable kind cluster reproduced a crash loop, an image pull failure, an OOM
 
 Only **2 of 8** reviewed trials had all required metrics. The other six illustrate a real support problem. A container that cannot start may have no CPU sample. A separate text classifier and a documentation match now suggest a check without filling in missing values. In offline TF-IDF replay, the assistant suggested the correct family for five of those cases and withheld a suggestion for the sixth. All six stayed in review.
 
-[Lab evidence](ANTIGRAVITY_PHASE3B_REPORT.md) · [Reproduction steps](infrastructure/phase3b_runbook.md) · [Aggregate results](lab_results.json)
+[Lab evidence](docs/lab-results.md) · [Reproduction steps](infrastructure/lab-runbook.md) · [Aggregate results](lab_results.json)
 
 ## Run locally
 
@@ -73,7 +75,7 @@ $env:OMP_NUM_THREADS="2"
 
 ## Collect a snapshot
 
-Use `python collect.py --details` on a systemd lab host. For a disposable Kubernetes context, try the following after deploying the [lab scenarios](kubernetes/README.md).
+Use `python collect.py --details` on a systemd lab host. For a disposable Kubernetes context, try the following after deploying the [lab scenarios](kubernetes/scenarios.md).
 
 ```powershell
 python collect.py --context kind-lab --namespace infra-triage-lab --pod triage-high-cpu --container app --auto-metrics
@@ -104,6 +106,12 @@ flowchart LR
   J --> K
   K --> L[Dashboard and analysis]
 ```
+
+### How the assistant makes a decision
+
+A Random Forest combines log text and numeric features. A separate Isolation Forest trained on healthy samples flags unusual resource use. The classifier and the top documentation match must agree before the assistant recommends a check. A missing metric switches the request to a text-only review path and disables anomaly scoring and draft generation.
+
+FastAPI stores each snapshot in the `cases` table with a generated ID, UTC ingestion time, evidence JSON and result JSON. Native mode uses SQLite. Docker Compose uses PostgreSQL. Repeated snapshots can belong to the same incident.
 
 ## Measured results
 
@@ -141,10 +149,10 @@ The [GitHub Actions workflow](.github/workflows/ci.yml) checks the lab manifests
 | test_engine.py, test_collect.py | Credential masking, draft validation and offline collector tests |
 | Dockerfile, compose.yaml | Tested PostgreSQL deployment with API and UI health checks |
 | verify_answers.py, check_fallback.py, pilot.py | HTTP generation tests, partial evidence replay and local human pilot |
-| GUIDE.md, PORTFOLIO.md | Lab exercises and evidence for interviews |
+| infrastructure/, kubernetes/ | Lab setup, fault scenarios, evidence capture and recovery checks |
 
 ## Boundaries and attribution
 
 Local single-user use only. The service lacks authentication. Regex masking is incomplete. Use synthetic data or reviewed lab logs only. Keep raw logs, credentials, cluster configs and local databases out of Git. Never execute generated text. App timestamps record ingestion. Snapshot counts can include repeats.
 
-Original project developed with assistance from Codex and Antigravity. Design references include [OpenShift Lightspeed](https://github.com/openshift/lightspeed-service) for documentation grounding, [K8sGPT](https://github.com/k8sgpt-ai/k8sgpt) for resource analysis and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) for evidence-driven investigation. [Loghub](https://github.com/logpai/loghub) is a candidate external dataset. No repository code or dataset was copied. The fourteen notes are original summaries and suggested checks. [Each links to its public reference](notes.tsv). Review upstream licenses before redistributing documentation, models or logs.
+Aditya Sansole developed this project with implementation and testing assistance from Codex and Antigravity. Design references include [OpenShift Lightspeed](https://github.com/openshift/lightspeed-service) for documentation grounding, [K8sGPT](https://github.com/k8sgpt-ai/k8sgpt) for resource analysis and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) for evidence-driven investigation. [Loghub](https://github.com/logpai/loghub) is a candidate external dataset. No repository code or dataset was copied. The fourteen notes are original summaries and suggested checks. [Each links to its public reference](notes.tsv). Review upstream licenses before redistributing documentation, models or logs.

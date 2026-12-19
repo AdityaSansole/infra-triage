@@ -1,10 +1,10 @@
-# Phase 3B · Live infrastructure experiments
+# Linux and Kubernetes lab results
 
-**Completed directly by Codex on 18 December 2026.** The filename follows the existing project handoff convention. The report contains aggregate observations only. Private logs, credentials, run IDs, node addresses and local tools stay outside the release.
+On 18 December 2026, the lab reproduced seven faults and a healthy control. This report contains aggregate observations only.
 
 ## Environment and checks
 
-Docker Desktop was initially stopped. Codex started it and created a temporary single-node kind v0.33.0 cluster with Kubernetes v1.37.0 and a dedicated kubeconfig. The Linux amd64 image archive resolved a multi-platform import failure. Metrics Server v0.9.1 used the node's public kubelet certificate and hostname. All five preflight checks passed. Both the Metrics API and kubectl top returned real pod measurements. All eight manifests passed offline validation. The temporary cluster was deleted after capture.
+The experiment used a temporary single-node kind v0.33.0 cluster with Kubernetes v1.37.0 and a dedicated kubeconfig. The Linux amd64 image archive resolved a multi-platform import failure. Metrics Server v0.9.1 used the node's public kubelet certificate and hostname. All five preflight checks passed. Both the Metrics API and kubectl top returned real pod measurements. All eight manifests passed offline validation. The temporary cluster was deleted after capture.
 
 The Debian 13 kind node ran systemd. Both Linux collectors worked there. During the sample, CPU was 45.5%, memory 35.3% and root usage 2.2% according to psutil. The systemd query reported zero failed services and the journal query succeeded. These are Linux node observations in a Docker lab. RHEL and SELinux behavior remain untested.
 
@@ -25,14 +25,14 @@ After each fault, the lab removed the labeled workload and a fresh healthy pod p
 
 ## What the models could score
 
-Run `python evaluate_lab.py` with the local reviewed file. The [saved aggregate report](lab_results.json) contains no raw log messages. The training set remained synthetic.
+Run `python evaluate_lab.py` with the local reviewed file. The [saved aggregate report](../lab_results.json) contains no raw log messages. The training set remained synthetic.
 
-- Only the healthy and high-CPU cases had complete measurements. Both combined classifiers got those two right. Six cases lacked CPU, memory and disk readings, so the deployed path would defer them. Complete-input coverage was 2/8.
+- Only the healthy and high-CPU cases had complete measurements. Both combined classifiers got those two right. Six cases lacked CPU, memory and disk readings, so the combined classifier could not score them. Complete-input coverage was 2/8.
 - Offline text-only Random Forest predicted 8/8 and logistic regression 7/8. Logistic regression called high CPU a crash. Each class has one observation, and some workload text resembles the synthetic training examples. These counts cannot establish production accuracy.
 - Isolation Forest flagged both eligible observations, including the healthy control. One detected fault and one false alert are insufficient for a reliable rate. Low lab memory and disk usage differ from the synthetic baseline.
 
-Next, collect repeated trials with varied wording, workloads and pre-failure resource histories. Evaluate a separate text-only fallback with abstention before changing the deployed model. Keep the original complete-input evaluation for comparison.
+## Follow-up with incomplete measurements
 
-## Verification
+The [text-only fallback](../fallback_results.json) requires the predicted category and retrieved note to agree. Both TF-IDF and MiniLM suggested the right family for five of the six incomplete trials and withheld a suggestion for the sixth. All six stayed in review. Repeated trials with independent workloads are needed to estimate accuracy.
 
-The final suite passed 95 tests with two dependency deprecation warnings. Two stale tests were updated to exercise the current CLI and modular collectors. The capture and review scripts require evidence checks, preserve unknown measurements, and reject duplicate accepted pod observations. [Reproduction and review procedure](infrastructure/phase3b_runbook.md).
+The capture and review scripts check the evidence, preserve missing measurements and reject duplicate accepted pod observations. See the [lab runbook](../infrastructure/lab-runbook.md) and [scenario definitions](../kubernetes/scenarios.md).
