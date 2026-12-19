@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: triage-healthy-control
+  namespace: infra-triage-lab
+  labels:
+    app.kubernetes.io/part-of: infra-triage-lab
+    infra-triage/scenario: healthy-control
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 300
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+  containers:
+    - name: app
+      image: busybox:1.36
+      imagePullPolicy: IfNotPresent
+      command: ["sh", "-c", "echo 'health check passed' && sleep 240"]
+      securityContext:
+        allowPrivilegeEscalation: false
+      resources:
+        requests:
+          cpu: "10m"
+          memory: "16Mi"
+          ephemeral-storage: "8Mi"
+        limits:
+          cpu: "50m"
+          memory: "32Mi"
+          ephemeral-storage: "16Mi"

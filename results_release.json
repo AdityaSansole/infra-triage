@@ -1,0 +1,123 @@
+{
+  "train": 480,
+  "test": 160,
+  "templates": 16,
+  "dummy_macro_f1": 0.027777777777777776,
+  "classifier": {
+    "cpu": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1-score": 0.6666666666666666,
+      "support": 20.0
+    },
+    "crash": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 20.0
+    },
+    "disk": {
+      "precision": 0.9523809523809523,
+      "recall": 1.0,
+      "f1-score": 0.975609756097561,
+      "support": 20.0
+    },
+    "image": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 20.0
+    },
+    "memory": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 20.0
+    },
+    "network": {
+      "precision": 0.6896551724137931,
+      "recall": 1.0,
+      "f1-score": 0.8163265306122449,
+      "support": 20.0
+    },
+    "normal": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 20.0
+    },
+    "permission": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 20.0
+    },
+    "accuracy": 0.9375,
+    "macro avg": {
+      "precision": 0.9552545155993433,
+      "recall": 0.9375,
+      "f1-score": 0.932325369172059,
+      "support": 160.0
+    },
+    "weighted avg": {
+      "precision": 0.9552545155993432,
+      "recall": 0.9375,
+      "f1-score": 0.9323253691720591,
+      "support": 160.0
+    }
+  },
+  "anomaly": {
+    "average_precision": 0.9449349621078651,
+    "prevalence": 0.875,
+    "false_positive_rate": 0.1,
+    "recall": 0.36428571428571427
+  },
+  "lexical": {
+    "hit1": 11,
+    "hit3": 11,
+    "n": 14,
+    "ranks": {
+      "pod stuck restarting": 0,
+      "application keeps exiting on boot": 0,
+      "registry cannot fetch image": 1,
+      "unable to download container tag": 1,
+      "out of memory kill": 1,
+      "RAM ceiling exceeded": 0,
+      "CPU throttled": 1,
+      "processor time quota saturated": 1,
+      "connection refused by service": 1,
+      "no endpoints for backend": 1,
+      "filesystem full": 1,
+      "writes fail with ENOSPC": 1,
+      "access denied": 1,
+      "SELinux blocks file read": 1
+    }
+  },
+  "semantic": {
+    "hit1": 13,
+    "hit3": 14,
+    "n": 14,
+    "ranks": {
+      "pod stuck restarting": 2,
+      "application keeps exiting on boot": 1,
+      "registry cannot fetch image": 1,
+      "unable to download container tag": 1,
+      "out of memory kill": 1,
+      "RAM ceiling exceeded": 1,
+      "CPU throttled": 1,
+      "processor time quota saturated": 1,
+      "connection refused by service": 1,
+      "no endpoints for backend": 1,
+      "filesystem full": 1,
+      "writes fail with ENOSPC": 1,
+      "access denied": 1,
+      "SELinux blocks file read": 1
+    }
+  },
+  "hypotheses": 110,
+  "label_matches": 110,
+  "warm_ms_p50_p95": [
+    134.9099999970349,
+    372.8838749972051
+  ]
+}

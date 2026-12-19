@@ -1,0 +1,37 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DENSE: "0"
+      OMP_NUM_THREADS: "2"
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install CPU test dependencies
+        run: |
+          grep -Ev '^(faiss-cpu|sentence-transformers)' requirements.txt > "$RUNNER_TEMP/test-requirements.txt"
+          python -m pip install -r "$RUNNER_TEMP/test-requirements.txt"
+      - name: Check lab manifests
+        run: python infrastructure/run_lab_scenarios.py validate
+      - name: Validate Compose with a dummy configuration
+        run: DB_PASSWORD=localtestonly docker compose config --quiet
+      - name: Run tests without a cluster or model download
+        run: python -m pytest -q --tb=short

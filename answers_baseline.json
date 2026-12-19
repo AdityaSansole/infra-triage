@@ -1,0 +1,192 @@
+{
+  "model": "qwen2.5:1.5b",
+  "retrieval": "lexical",
+  "known": 7,
+  "generated": 6,
+  "correct_category": 7,
+  "matched_ids": 6,
+  "unknown": 6,
+  "unknown_deferred": 5,
+  "generated_seconds_p50_p95": [
+    16.093,
+    32.5985
+  ],
+  "rows": [
+    {
+      "expected": "memory",
+      "message": "OOMKilled memory limit",
+      "seconds": 37.119,
+      "source": {
+        "id": "memory",
+        "category": "memory",
+        "context": "OOMKilled indicates an out-of-memory termination. A limit or node pressure may be involved.",
+        "check": "Compare last termination, peak usage, memory limit and node pressure.",
+        "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/"
+      },
+      "draft": {
+        "diagnosis": "The pod has been terminated due to an out-of-memory (OOM) condition. The OOMKilled indicates that the pod was terminated because of insufficient memory resources. The current memory usage is 99.0% of the limit, which is close to the limit, and the pod has been restarted 3 times. This suggests that the pod may be running out of memory resources.",
+        "check": "The pod has been terminated due to an out-of-memory (OOM) condition. The OOMKilled indicates that the pod was terminated because of insufficient memory resources. The current memory usage is 99.0% of the limit, which is close to the limit, and the pod has been restarted 3 times. This suggests that the pod may be running out of memory resources.",
+        "citation": "memory"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "disk",
+      "message": "no space left on device",
+      "seconds": 15.142,
+      "source": {
+        "id": "disk",
+        "category": "disk",
+        "context": "No space left on device (ENOSPC) during writes suggests exhausted filesystem capacity.",
+        "check": "Check free blocks and inodes on the affected mount with df -h and df -i.",
+        "url": "https://man7.org/linux/man-pages/man2/write.2.html"
+      },
+      "draft": {
+        "diagnosis": "The system encountered a 'no space left on device' error during writes, which suggests that the filesystem capacity is exhausted. This could be due to insufficient free space on the disk or inodes. To diagnose this issue, you should check the free blocks and inodes on the affected mount using the command 'df -h' and 'df -i'.",
+        "check": "Check free blocks and inodes on the affected mount with df -h and df -i.",
+        "citation": "disk"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "permission",
+      "message": "permission denied opening file",
+      "seconds": 19.037,
+      "source": {
+        "id": "permission",
+        "category": "permission",
+        "context": "Permission denied may reflect ordinary access controls or SELinux policy.",
+        "check": "Check process identity, ownership and mode. Compare AVC records and SELinux labels.",
+        "url": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/troubleshooting-problems-related-to-selinux_using-selinux"
+      },
+      "draft": {
+        "diagnosis": "The message 'permission denied opening file' suggests that the system is unable to access a file due to permission issues. This could be due to ordinary access controls or SELinux policy. The note indicates that the process identity, ownership, and mode should be checked, as well as comparing AVC records and SELinux labels to identify the cause of the permission denial. The URL provided is a documentation link for troubleshooting SELinux problems, which can be useful for further investigation.",
+        "check": "Check process identity, ownership, and mode. Compare AVC records and SELinux labels.",
+        "citation": "permission"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "image",
+      "message": "ImagePullBackOff registry unavailable",
+      "seconds": 11.666,
+      "source": {
+        "id": "image",
+        "category": "image",
+        "context": "ImagePullBackOff or ErrImagePull means an image fetch failed. A tag or registry credential may be wrong.",
+        "check": "Check pull events, exact image reference and registry access.",
+        "url": "https://kubernetes.io/docs/concepts/containers/images/"
+      },
+      "draft": {
+        "diagnosis": "The image pull back off error indicates that the image could not be pulled from the registry. This could be due to an incorrect tag or registry credential. Please check the pull events, the exact image reference, and the registry access to ensure everything is correct.",
+        "check": "Check pull events, the exact image reference, and the registry access.",
+        "citation": "image"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "network",
+      "message": "service connection refused",
+      "seconds": 10.451,
+      "source": {
+        "id": "network",
+        "category": "network",
+        "context": "Service connection refused or timeout can indicate missing backends or a port mismatch.",
+        "check": "Compare selectors, EndpointSlices, targetPort and direct pod reachability.",
+        "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+      },
+      "draft": {
+        "diagnosis": "The service connection was refused, which could be due to a missing backend or a port mismatch. The service selector, EndpointSlices, targetPort, and direct pod reachability should be checked to ensure everything is correctly configured.",
+        "check": "Compare selectors, EndpointSlices, targetPort, and direct pod reachability to ensure the service is correctly configured and the backend is reachable.",
+        "citation": "network"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "cpu",
+      "message": "high cpu utilization",
+      "seconds": 17.044,
+      "source": {
+        "id": "cpu",
+        "category": "cpu",
+        "context": "High CPU utilization may reflect demand. Cgroup quotas may throttle a busy workload.",
+        "check": "Compare changes in cpu.stat nr_throttled and throttled_usec against cpu.max and latency.",
+        "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html"
+      },
+      "draft": {
+        "diagnosis": "The high CPU utilization (98.0%) suggests that the workload is demanding the CPU resources significantly. This could indicate that the workload is busy or that the CPU usage is being throttled by a cgroup quota.",
+        "check": "To further diagnose the issue, compare the changes in cpu.stat nr_throttled and throttled_usec against cpu.max and latency. This can help identify if the workload is being throttled and if the throttling is due to a cgroup quota.",
+        "citation": "cpu"
+      },
+      "status": "hypothesis"
+    },
+    {
+      "expected": "crash",
+      "message": "CrashLoopBackOff startup failure",
+      "seconds": 30.845,
+      "source": {
+        "id": "crash.probes",
+        "category": "crash",
+        "context": "Repeated liveness or startup probe failures can trigger a container restart. Readiness failure alone removes traffic eligibility.",
+        "check": "Compare probe events, startup duration, failure threshold and configured probe path.",
+        "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+      },
+      "draft": null,
+      "status": "hypothesis"
+    },
+    {
+      "expected": null,
+      "message": "Certificate expired during TLS handshake",
+      "seconds": 0.329,
+      "source": null,
+      "draft": null,
+      "status": "insufficient evidence"
+    },
+    {
+      "expected": null,
+      "message": "NTP clock drift on host",
+      "seconds": 0.163,
+      "source": null,
+      "draft": null,
+      "status": "insufficient evidence"
+    },
+    {
+      "expected": null,
+      "message": "Waiting for a spreadsheet export",
+      "seconds": 0.684,
+      "source": null,
+      "draft": null,
+      "status": "insufficient evidence"
+    },
+    {
+      "expected": null,
+      "message": "USB device disconnected",
+      "seconds": 26.906,
+      "source": {
+        "id": "disk",
+        "category": "disk",
+        "context": "No space left on device (ENOSPC) during writes suggests exhausted filesystem capacity.",
+        "check": "Check free blocks and inodes on the affected mount with df -h and df -i.",
+        "url": "https://man7.org/linux/man-pages/man2/write.2.html"
+      },
+      "draft": null,
+      "status": "hypothesis"
+    },
+    {
+      "expected": null,
+      "message": "Unexpected timezone in audit record",
+      "seconds": 0.273,
+      "source": null,
+      "draft": null,
+      "status": "insufficient evidence"
+    },
+    {
+      "expected": null,
+      "message": "Database deadlock detected",
+      "seconds": 0.116,
+      "source": null,
+      "draft": null,
+      "status": "insufficient evidence"
+    }
+  ]
+}

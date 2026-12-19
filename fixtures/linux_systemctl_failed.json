@@ -1,0 +1,9 @@
+[
+  {
+    "unit": "triage-worker.service",
+    "load": "loaded",
+    "active": "failed",
+    "sub": "failed",
+    "description": "Synthetic failed worker service"
+  }
+]

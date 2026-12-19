@@ -1,0 +1,2 @@
+{"_SYSTEMD_UNIT": "nginx.service", "PRIORITY": "3", "__REALTIME_TIMESTAMP": "1734523200000000", "MESSAGE": "upstream connection refused 10.0.0.55 token=dummy-journal-secret"}
+{"_SYSTEMD_UNIT": "systemd-journald.service", "PRIORITY": "4", "__REALTIME_TIMESTAMP": "1734523205000000", "MESSAGE": "ENOSPC no space left on device /var/log"}

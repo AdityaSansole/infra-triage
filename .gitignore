@@ -1,0 +1,17 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key
+*.sqlite*
+*.db
+private/
+pilot*.csv
+results_current.json
+answers_current.json
+*.jsonl
+!fixtures/linux_journal_warnings.jsonl
+pytest-cache-files-*/

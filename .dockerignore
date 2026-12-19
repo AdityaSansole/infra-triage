@@ -1,0 +1,8 @@
+*
+!*.py
+!requirements.txt
+!notes.tsv
+!collectors/
+!collectors/*.py
+!.streamlit/
+!.streamlit/config.toml

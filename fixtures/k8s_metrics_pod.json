@@ -1,0 +1,19 @@
+{
+  "kind": "PodMetrics",
+  "apiVersion": "metrics.k8s.io/v1beta1",
+  "metadata": {
+    "name": "triage-high-cpu",
+    "namespace": "infra-triage-lab"
+  },
+  "timestamp": "2026-12-18T12:01:00Z",
+  "window": "15s",
+  "containers": [
+    {
+      "name": "app",
+      "usage": {
+        "cpu": "95000000n",
+        "memory": "24Mi"
+      }
+    }
+  ]
+}

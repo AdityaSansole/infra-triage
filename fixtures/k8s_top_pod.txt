@@ -1,0 +1,1 @@
+triage-high-cpu   app   88m   16Mi

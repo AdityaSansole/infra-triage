@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: triage-permission-denied
+  namespace: infra-triage-lab
+  labels:
+    app.kubernetes.io/part-of: infra-triage-lab
+    infra-triage/scenario: permission-error
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 180
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+  volumes:
+    - name: fixture-dir
+      emptyDir:
+        sizeLimit: "4Mi"
+  initContainers:
+    - name: prep-fixture
+      image: busybox:1.36
+      imagePullPolicy: IfNotPresent
+      command: ["sh", "-c", "echo 'protected' > /var/triage/secret.conf && chmod 000 /var/triage/secret.conf"]
+      volumeMounts:
+        - name: fixture-dir
+          mountPath: /var/triage
+      securityContext:
+        allowPrivilegeEscalation: false
+      resources:
+        requests:
+          cpu: "10m"
+          memory: "16Mi"
+          ephemeral-storage: "4Mi"
+        limits:
+          cpu: "50m"
+          memory: "32Mi"
+          ephemeral-storage: "8Mi"
+  containers:
+    - name: reader
+      image: busybox:1.36
+      imagePullPolicy: IfNotPresent
+      command: ["sh", "-c", "cat /var/triage/secret.conf"]
+      volumeMounts:
+        - name: fixture-dir
+          mountPath: /var/triage
+      securityContext:
+        allowPrivilegeEscalation: false
+      resources:
+        requests:
+          cpu: "10m"
+          memory: "16Mi"
+          ephemeral-storage: "4Mi"
+        limits:
+          cpu: "50m"
+          memory: "32Mi"
+          ephemeral-storage: "8Mi"

@@ -1,0 +1,4 @@
+[
+  {"method":"lexical","partial_cases":6,"correct":5,"incorrect":0,"deferred":1,"unknown":6,"unknown_deferred":6},
+  {"method":"dense","partial_cases":6,"correct":5,"incorrect":0,"deferred":1,"unknown":6,"unknown_deferred":6}
+]
