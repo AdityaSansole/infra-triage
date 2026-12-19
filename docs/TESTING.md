@@ -52,7 +52,11 @@ python infrastructure/run_lab_scenarios.py list
 
 Require Ready nodes, a working Metrics Server and actual pod samples. Use one experiment at a time. The named namespace must be dedicated to this lab. Cleanup removes all lab-labeled pods and services in it.
 
+Check that the preflight JSON reports `ready_for_lab: true`. Discovery of the pod metrics endpoint does not guarantee that a fresh sample is available. A node-only reading cannot validate the container collector.
+
 ### 2. Healthy baseline
+
+Before accepting the control, confirm that the `kubectl top` command below returns both CPU and memory for the target container. If the sample is missing, wait for the next collection interval and retry. Keep unavailable measurements null and record the gap separately.
 
 ```powershell
 python infrastructure/run_lab_scenarios.py apply --context $ctx --scenario 00-healthy-control

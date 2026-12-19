@@ -16,6 +16,14 @@ CPU and memory use the chosen container's usage divided by its configured limit.
 
 Run `python lab.py cpu` to preview a bounded standalone JSON example without contacting Kubernetes. Run `python infrastructure/run_lab_scenarios.py validate` for the separate YAML suite with a healthy control. Use one lab variant at a time.
 
+## Interpreting Kubernetes measurements
+
+The CLI reads `kubectl top pod --containers` and selects the requested container. The separate [Kubernetes collector](../collectors/kubernetes_collector.py) can query the Metrics API directly and fall back to `kubectl top`. Neither source supplies filesystem utilization. Leave disk usage unknown unless you measured the relevant mount.
+
+The [unit parser](../collectors/units.py) converts CPU to cores and memory to bytes before dividing usage by the matching container limit. For example, `125m` against `0.5` cores is 25%, and `256Mi` against `1Gi` is 25%. Requests and node capacity are never substitute limits. The parser checks the range before rounding, so even a small burst above 100% remains unknown. Inspect `details.metric_notes` for the reason.
+
+The CLI filters events by pod UID to avoid mixing evidence from a replacement pod with the same name. After a restart, compare current and previous logs with the termination reason. A low memory sample from the new process cannot rule out an earlier out-of-memory termination.
+
 ## From source to snapshot
 
 1. On Linux, read recent journal warnings and sample CPU, memory and root filesystem usage. Supply a known service restart count with `--restarts`. Its default is zero.
