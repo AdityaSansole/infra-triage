@@ -1,11 +1,12 @@
 """Local-only Streamlit view. Collection runs independently of page refreshes."""
-import os
 import platform
 import threading
 import time
 
 import pandas as pd
 import streamlit as st
+
+from triage.local_access import host_access
 
 from triage.live import LABELS, LIMITS, TIPS, Monitor, answer
 
@@ -17,8 +18,7 @@ def controller():
 
 def render():
     st.subheader("Live laptop monitor")
-    if os.getenv("NO_HOST_MONITOR") == "1" or st.context.ip_address not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
-        st.info("Open the native dashboard on this computer at http://127.0.0.1:8501 to monitor it. Remote and Compose sessions are disabled.")
+    if not host_access():
         return
     lock, state = controller()
     with lock:

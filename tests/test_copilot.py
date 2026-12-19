@@ -198,3 +198,22 @@ def test_memory_rebound_uses_prior_readings_only():
     assert not forecast(rows[:-1] + [dict(rows[-1], memory=90)])
     assert not forecast(rows[:-1] + [dict(rows[-1], memory=88.9)])
     assert not forecast(rows[:-1] + [dict(rows[-1], time=rows[-2]["time"])])
+
+
+def test_local_dashboard_access(monkeypatch):
+    from triage import local_access
+    ui = Mock()
+    monkeypatch.setattr(local_access, "st", ui)
+    monkeypatch.delenv("NO_HOST_MONITOR", raising=False)
+    ui.context.ip_address = None
+    ui.get_option.return_value = "127.0.0.1"
+    assert local_access.host_access()
+    for address in ("0.0.0.0", "::", None):
+        ui.get_option.return_value = address
+        assert not local_access.host_access()
+    ui.get_option.return_value = "127.0.0.1"
+    ui.context.ip_address = "192.0.2.1"
+    assert not local_access.host_access()
+    ui.context.ip_address = None
+    monkeypatch.setenv("NO_HOST_MONITOR", "1")
+    assert not local_access.host_access()

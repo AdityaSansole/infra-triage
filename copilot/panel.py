@@ -1,14 +1,14 @@
-import os
 
 import streamlit as st
+
+from triage.local_access import host_access
 
 from copilot.client import request
 
 
 def render():
     st.subheader("Infrastructure copilot")
-    if os.getenv("NO_HOST_MONITOR") == "1" or st.context.ip_address not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
-        st.info("Use the native dashboard on localhost to see this computer.")
+    if not host_access():
         return
     st.caption("This view follows the background service. It has its own session, separate from Live monitor.")
     live()
