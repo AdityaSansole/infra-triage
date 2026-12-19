@@ -43,3 +43,9 @@ MCP tools are get_system_health, get_incidents, get_container_status and ask_abo
 ### Reading status
 
 The dashboard distinguishes measurements from projections. The `near_limit` array lists metrics within two percentage points below the threshold. The `pressure` array lists current readings at or above threshold, including `sustained` and a troubleshooting tip. Both are empty for missing or stale samples. The threshold is 90% for CPU and memory and 95% for disk. `forecast` contains experimental trend estimates. A forecast can be absent even when the next sample crosses a threshold.
+
+## Access and history
+
+The analysis API accepts a bearer token from TRIAGE_API_TOKEN or the installed user's private triage_api_token file. Use at least 32 random ASCII characters. With a configured token, requests without a match return 401 and authenticated requests share a limit of 120 per minute. The dashboard and collector read this token locally. Manual installations without a token retain unauthenticated local operation. The dashboard can require a separate TRIAGE_DASHBOARD_PASSWORD of at least 12 characters. The session is checked on full page runs and expires after one hour. Sign out to clear session state. These are single-user controls. Keep services bound to loopback.
+
+The monitor uses its separate existing bearer credential. GET /incidents returns the latest 100 persisted host records with their session-scoped keys. It returns 404 when disabled and 503 on storage failure. GET /status includes archive availability.

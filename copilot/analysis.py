@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 from functools import lru_cache
 from threading import Lock
@@ -7,6 +8,7 @@ import numpy as np
 from scipy.stats import theilslopes
 
 from triage.live import LIMITS, answer
+from copilot.pressure import predicted
 
 
 def recent_eta(t, y, limit):
@@ -81,16 +83,19 @@ _forecast_lock = Lock()
 
 
 @lru_cache(maxsize=2)
-def _forecast(samples):
+def _forecast(samples, sensitive=False):
     history = [dict(zip(("time", *LIMITS), sample)) for sample in samples]
-    count = memory_rebound(history)
+    count = 0 if sensitive else memory_rebound(history)
     alerts = []
     if count:
         alerts.append(f"Memory may return to {LIMITS['memory']}% on the next reading. "
                       f"It reached that level in {count} of the previous 12 readings. "
                       "Check the largest apps.")
+    elif sensitive and predicted(history):
+        alerts.append("Memory may reach 90% on the next reading based on recent usage. Check the largest apps.")
+    memory_warning = bool(alerts)
     for key, eta in projections(history):
-        if key != "memory" or not count:
+        if key != "memory" or not memory_warning:
             alerts.append(f"{key.upper()} may reach {LIMITS[key]}% in about {eta}s if this trend continues.")
     return tuple(alerts)
 
@@ -99,7 +104,7 @@ def forecast(history):
     # The dashboard, widget and IDE poll independently. Cache only numeric data and time.
     samples = tuple((r["time"], *(r[key] for key in LIMITS)) for r in history[-60:])
     with _forecast_lock:
-        return list(_forecast(samples))
+        return list(_forecast(samples, os.getenv("TRIAGE_SENSITIVE_FORECAST") == "1"))
 
 
 def investigate(monitor, question, uid=None, generate=False):

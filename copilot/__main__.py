@@ -12,6 +12,8 @@ import uvicorn
 
 from copilot.analysis import forecast, investigate
 from copilot.client import TOKEN
+from copilot.archive import Archive, SQLAlchemyError
+from triage.access import HOME
 from copilot.remote import alias, linux_rows
 from copilot.alerts import notify_loop
 from copilot.sources import Watch, docker_rows, pod_rows
@@ -24,10 +26,13 @@ class Question(BaseModel):
     generate: bool = False
 
 
-def build(host, watches, token, notify=False):
+def build(host, watches, token, notify=False, archive=None):
     @asynccontextmanager
     async def lifespan(app):
         host.thread.start()
+        if archive:
+            writer = threading.Thread(target=archive.run, args=(host,), daemon=True)
+            writer.start()
         if notify:
             threading.Thread(target=notify_loop, args=(host, watches), daemon=True).start()
         for watch in watches.values():
@@ -36,12 +41,23 @@ def build(host, watches, token, notify=False):
             yield
         finally:
             host.stop.set()
+            if archive:
+                writer.join(timeout=6)
 
     def authorize(authorization: str = Header("")):
         if not secrets.compare_digest(authorization.encode(), ("Bearer " + token).encode()):
             raise HTTPException(401)
 
     app = FastAPI(lifespan=lifespan, dependencies=[Depends(authorize)], openapi_url=None)
+
+    @app.get("/incidents")
+    def archived():
+        if archive is None:
+            raise HTTPException(404, "History storage is disabled")
+        try:
+            return {"items": archive.recent()}
+        except SQLAlchemyError:
+            raise HTTPException(503, "History storage unavailable") from None
 
     @app.get("/status")
     def status():
@@ -59,7 +75,7 @@ def build(host, watches, token, notify=False):
                 if reading[key] >= limit:
                     pressure.append(dict(resource=LABELS[key], used=reading[key], limit=limit,
                                          sustained=key in active, tip=TIPS[key]))
-        return dict(system=host.system, reading=reading, pressure=pressure, near_limit=near_limit,
+        return dict(archive=archive.state if archive else "Disabled", system=host.system, reading=reading, pressure=pressure, near_limit=near_limit,
                     message=host.error or ("Waiting for fresh readings" if stale else host.failure_status),
                     active=active, incidents=incidents, events=events,
                     forecast=[] if stale else forecast(history),
@@ -118,7 +134,10 @@ def main():
     token = TOKEN.read_text().strip()
     if len(token) < 32:
         parser.error("Invalid local credential")
-    uvicorn.run(build(Monitor(), watches, token, args.notify), host="127.0.0.1", port=8765, access_log=False)
+    path = HOME / "history_url"
+    url = os.getenv("TRIAGE_HISTORY_URL") or (path.read_text().strip() if path.is_file() else None)
+    archive = Archive(url) if url else None
+    uvicorn.run(build(Monitor(), watches, token, args.notify, archive), host="127.0.0.1", port=8765, access_log=False)
 
 
 if __name__ == "__main__":

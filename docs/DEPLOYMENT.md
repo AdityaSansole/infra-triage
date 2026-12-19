@@ -162,3 +162,35 @@ Run `python -m copilot --linux labserver --notify` with your configured alias. R
 ### Human-approved recovery
 
 The only executable action starts a local Docker container that exited unsuccessfully. Only mark a trusted, disposable workload at creation with `--label infra-triage.recovery=start`. Inspect its entrypoint, volumes and logs before proceeding. Starting it can resume jobs and write data. The dashboard shows a review command for eligible failures. In an interactive terminal use `python -m copilot.recover CONTAINER_ID`. The CLI checks the local Docker socket, shows the target and requires the exact confirmation phrase. Anything else cancels. It rechecks the exit state and finish time before starting. Check health and logs afterward. Remote Docker contexts, Kubernetes, SSH, chat and MCP cannot execute this action.
+
+## Windows installation and storage
+
+Install.cmd is a per-user installer. It requires Python 3.11+ with venv, PowerShell with permission to run local scripts, Task Scheduler and internet access for packages. Keep the checkout in a trusted directory. The installer refuses occupied ports 8000, 8501 and 8765. It uses .venv, creates a random API token in ~/.infra-triage/triage_api_token and registers windowless tasks for the API, monitor with notifications, and Streamlit at sign-in. It does not install Ollama or Docker. Do not move the checkout while the tasks are registered.
+
+By default the installer saves host incidents to ~/.infra-triage/monitor.sqlite3. For a dedicated PostgreSQL 16 instance, start Docker Desktop and run the following from the project root before the first install.
+
+```powershell
+$env:TRIAGE_INSTALL_POSTGRES = "1"
+.\Install.cmd
+```
+
+The separate history stack binds to 127.0.0.1 on port 55432 with a named Docker volume. Keep Docker Desktop running. The installer stores credentials in ~/.infra-triage/pg_password and the connection URL in ~/.infra-triage/history_url. Restrict this directory to your account. An existing history_url takes priority over provisioning. To use an existing database, set TRIAGE_HISTORY_URL in the monitor process environment to a SQLAlchemy postgresql+psycopg connection URL. For scheduled launches use a user-level setting available at sign-in or the private history_url file. The role needs permission to create and update monitor_incidents. A foreground monitor without either option remains memory-only.
+
+Open Copilot, expand Saved host incidents and click Load latest 100. Incident titles, timestamps, status, tips and timelines can include process names. The writer saves changed host records about every five seconds. Records survive restarts but old open states are historical and never trigger new alerts. An abrupt shutdown may lose recent changes. A database outage leaves live monitoring available. Archive retention is manual. This store is separate from Past checks and excludes raw monitoring samples and container logs.
+
+Manage all three tasks in PowerShell:
+
+```powershell
+.\infrastructure\monitor.ps1 Status -FullStack
+.\infrastructure\monitor.ps1 Stop -FullStack
+.\infrastructure\monitor.ps1 Start -FullStack
+.\infrastructure\monitor.ps1 Remove -FullStack
+```
+
+Remove unregisters tasks. It retains the virtual environment, databases, credentials and any provisioned PostgreSQL container. Stop the dedicated history stack without deleting its data using the following commands.
+
+```powershell
+$env:POSTGRES_PASSWORD = Get-Content "$HOME\.infra-triage\pg_password" -Raw
+docker compose -p infra-triage-history -f infrastructure/history.yaml stop
+Remove-Item Env:POSTGRES_PASSWORD
+```

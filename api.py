@@ -1,13 +1,15 @@
 import os
 from datetime import datetime, timezone
 import pandas as pd
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Depends
+from triage.access import Guard, setting
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from sqlalchemy import create_engine, MetaData, Table, Column, Integer, String, JSON, select
 from triage.data import samples
 from triage.engine import clean, diagnose, partial_review
 
-app = FastAPI(title="Infra Triage")
+guard = Guard(setting("TRIAGE_API_TOKEN"))
+app = FastAPI(title="Infra Triage", dependencies=[Depends(guard)])
 db = create_engine(os.getenv("DATABASE_URL", "sqlite:///triage.db"))
 schema = MetaData()
 cases = Table("cases", schema, Column("id", Integer, primary_key=True),

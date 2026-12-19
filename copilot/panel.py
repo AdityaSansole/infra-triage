@@ -40,6 +40,21 @@ def live():
         if not data["forecast"]:
             st.caption("Trend alerts need 24 continuous readings. Sudden spikes can occur without warning.")
     st.caption(data["message"])
+    if data.get("archive", "Disabled") != "Disabled":
+        with st.expander("Saved host incidents / " + data["archive"]):
+            if st.button("Load latest 100", key="archive_load"):
+                st.session_state.archive_data = request(history=True)
+            archive = st.session_state.get("archive_data", {})
+            if archive.get("error"):
+                st.warning("Unable to load the archive. Check database connectivity.")
+            elif "items" in archive:
+                rows = [dict(updated=i["incident"]["last"], issue=i["incident"]["title"],
+                             status=i["incident"]["status"], reports=i["incident"]["count"])
+                        for i in archive["items"]]
+                if rows:
+                    st.dataframe(rows, hide_index=True)
+                else:
+                    st.caption("No saved incidents yet.")
     for name, source in data["sources"].items():
         st.text(name + " · " + source["status"])
         if source["items"]:

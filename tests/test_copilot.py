@@ -187,7 +187,8 @@ def test_memory_rebound_uses_prior_readings_only():
     for row in rows[-5:-1]:
         row["memory"] = 91
     rows[-1]["memory"] = 89.5
-    assert not forecast(rows)
+    from copilot.analysis import memory_rebound
+    assert not memory_rebound(rows)
     rows[-6]["memory"] = 92
     alert, = forecast(rows)
     assert "5 of the previous 12" in alert
@@ -196,7 +197,7 @@ def test_memory_rebound_uses_prior_readings_only():
     target["memory"] = 88
     assert compare(rows + [target])["with_rebound"]["false_alerts"] == 1
     assert not forecast(rows[:-1] + [dict(rows[-1], memory=90)])
-    assert not forecast(rows[:-1] + [dict(rows[-1], memory=88.9)])
+    assert not memory_rebound(rows[:-1] + [dict(rows[-1], memory=88.9)])
     assert not forecast(rows[:-1] + [dict(rows[-1], time=rows[-2]["time"])])
 
 

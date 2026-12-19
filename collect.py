@@ -340,6 +340,8 @@ if __name__ == "__main__":
     snapshot = collect(args)
     print(json.dumps(snapshot, indent=2))
     if args.submit and input("Store this exact snapshot locally? [y/N] ").lower() == "y":
-        response = httpx.post("http://127.0.0.1:8000/triage", json=snapshot, timeout=180)
+        from triage.access import headers
+        response = httpx.post("http://127.0.0.1:8000/triage", json=snapshot, timeout=180,
+                              headers=headers("http://127.0.0.1:8000"))
         response.raise_for_status()
         print(response.json())

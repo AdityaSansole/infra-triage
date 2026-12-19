@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from triage.chat_ui import chat
+from triage.access import headers
 from triage.design import banner, section, shell, snapshot
 
 st.set_page_config(page_title="Infra Triage", layout="wide", page_icon=":material/monitor_heart:")
@@ -40,7 +41,7 @@ class ServiceUnavailable(Exception):
 
 def request(method, path, **kwargs):
     try:
-        response = httpx.request(method, BASE + path, timeout=240, **kwargs)
+        response = httpx.request(method, BASE + path, timeout=240, headers=headers(BASE), trust_env=False, **kwargs)
         response.raise_for_status()
         return response.json()
     except httpx.ConnectError:
@@ -54,7 +55,11 @@ def request(method, path, **kwargs):
     except httpx.TimeoutException:
         st.error("The service took too long. Check Past checks before submitting again.")
     except httpx.HTTPStatusError as error:
-        if error.response.status_code == 422:
+        if error.response.status_code == 401:
+            st.error("API authentication failed. Check TRIAGE_API_TOKEN and restart both services.")
+        elif error.response.status_code == 429:
+            st.warning("Request limit reached. Please wait one minute.")
+        elif error.response.status_code == 422:
             st.error("Check the error text, percentages (0 to 100) and whole-number restart count.")
         else:
             st.error("The analysis service returned an error. Check the API terminal for details.")
@@ -209,6 +214,34 @@ def investigate(example):
             show_result(previous[2])
 
 
+def require_login():
+    password = os.getenv("TRIAGE_DASHBOARD_PASSWORD")
+    if password is None:
+        return
+    import secrets
+    import time
+    if len(password) < 12:
+        st.error("Choose a dashboard password of at least 12 characters and restart.")
+        st.stop()
+    if time.monotonic() < st.session_state.get("signed_in_until", 0):
+        if st.button("Sign out"):
+            st.session_state.clear()
+            st.rerun()
+        return
+    if "signed_in_until" in st.session_state:
+        st.session_state.clear()
+    with st.form("login", clear_on_submit=True):
+        st.title("Infra Triage")
+        supplied = st.text_input("Dashboard password", type="password")
+        if st.form_submit_button("Sign in", type="primary"):
+            if secrets.compare_digest(supplied.encode(), password.encode()):
+                st.session_state.signed_in_until = time.monotonic() + 3600
+                st.rerun()
+            st.error("Sign-in failed.")
+    st.stop()
+
+
+require_login()
 mode, opened = shell()
 telemetry = None
 st.session_state.rag_context = ("", "")

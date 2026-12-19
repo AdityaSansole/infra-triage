@@ -165,3 +165,11 @@ The five-reading cutoff was selected after comparing cutoffs from three to ten o
 Reproduce the comparison with the live forecast command in [Testing](TESTING.md#copilot-verification). The output key 'with_rebound' scores the deployed approach. Each prediction uses only preceding observations. Counts are per eligible metric interval, excluding metrics already above or at their threshold.
 
 On a separate four-minute recording with 49 readings, 63 metric intervals were eligible. The new method caught 2 of 6 crossings, missed 4 and produced 1 false alert and 56 correctly quiet intervals. Both trend baselines missed all 6. The proximity baseline caught all 6 with 5 false alerts. This small follow-up supports keeping observed alerts enabled independently of forecasts.
+
+## Learned memory-pressure warning
+
+A logistic regression was fitted to 63 eligible observations (22 crossings) from the first two local traces. Inputs use the last twelve memory percentages to describe distance from the threshold, latest change, recent time above the threshold, short average and range. The model runs only after 24 continuous readings and within two percentage points below the alert threshold. No raw telemetry is distributed.
+
+On a subsequent 41-reading tuning trace the original 0.50 score cutoff missed all five crossings and produced two false alarms. The 0.40 cutoff caught two with two false alarms. On a separate 49-reading validation trace, the original rebound rule had 2 hits, 5 misses and 2 false alerts. The learned alternative had 5 hits, 2 misses and 8 false alerts (71.4% recall, 38.5% precision). A simple proximity rule had 5 hits and 11 false alerts. These are small, single-machine trials. Keep the standard rule for fewer interruptions.
+
+Set TRIAGE_SENSITIVE_FORECAST=1 for the monitor process to replace the rebound rule with the learned alternative. Trend and observed alerts remain enabled. Compare with python -m evaluation.live_forecast --input FILE using the learned_only and with_rebound rows. Refit coefficients for review with python -m evaluation.train_pressure TRAIN_A TRAIN_B using separate local traces. Training prints coefficients without modifying the deployed model.

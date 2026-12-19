@@ -106,7 +106,7 @@ Only two of eight Kubernetes trials had all required metrics. For the remaining 
 
 ## Boundaries and attribution
 
-Local single-user use only. The service lacks authentication. Regex masking is incomplete. Use synthetic data or reviewed lab logs only. Keep raw logs, credentials, cluster configs and local databases out of Git. Never execute generated text. App timestamps record ingestion. Snapshot counts can include repeats.
+Local single-user use only. Configure [access controls](docs/API.md#access-and-history) before use. Regex masking is incomplete. Use synthetic data or reviewed lab logs only. Keep raw logs, credentials, cluster configs and local databases out of Git. Never execute generated text. App timestamps record ingestion. Snapshot counts can include repeats.
 
 Codex and Antigravity assisted with implementation and testing. Design references include [K8sGPT](https://github.com/k8sgpt-ai/k8sgpt) for resource analysis and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) for evidence-driven investigation. [Loghub](https://github.com/logpai/loghub) is a candidate external dataset. No repository code or dataset was copied. The fourteen notes are original summaries and suggested checks. [Each links to its public reference](triage/notes.tsv). Review upstream licenses before redistributing documentation, models or logs.
 
@@ -128,3 +128,7 @@ The background service keeps monitoring while the page is closed. Stop it with C
 ## Connected monitoring
 
 Open Copilot and turn on **Use live readings** in the assistant. Ask "Why is my computer slow right now?" to retrieve host guidance alongside the latest measurements. Start the monitor with `python -m copilot --notify` for desktop alerts. See [background startup, remote Linux and recovery](docs/DEPLOYMENT.md#connected-monitoring) for optional setup.
+
+## Install on Windows
+
+With Python 3.11 or newer on PATH, stop existing local instances and double-click Install.cmd in the checkout. This creates a virtual environment, installs dependencies, creates a local API credential and registers three sign-in tasks. It opens the dashboard when ready. See [setup and removal](docs/DEPLOYMENT.md#windows-installation-and-storage) for PostgreSQL, password protection and the standalone commands.

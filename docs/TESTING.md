@@ -141,3 +141,7 @@ The replay advances a simulated clock by five seconds per reading. It exercises 
 The final command samples the local computer for about 15 minutes and prints aggregate scores. To evaluate an existing private JSONL capture, use `python -m evaluation.live_forecast --input private/readings.jsonl`. Each record needs an ISO timestamp in `time` and numeric `cpu`, `memory` and `disk` percentages. Keep recordings out of Git.
 
 For an editor smoke test start the service and expand Explorer > Infra Triage. Confirm readings refresh, ask about CPU, and open an existing incident to check the timeline. Stop the service and check the disconnected message.
+
+## Storage and recovery checks
+
+Run python -m evaluation.operations_lab only with permission to create disposable local Docker containers. It uses a temporary PostgreSQL instance, tests incident updates and session separation, and verifies cancellation against a failed network-disabled BusyBox container. It removes only the containers created by that invocation. A separate approved trial verified a single start and the expected exit code 2. A temporary limited Windows sign-in task successfully ran the monitor help command and was removed. These checks do not establish reboot recovery or external server connectivity.

@@ -27,7 +27,8 @@ UNKNOWN = ["Certificate expired during TLS handshake", "NTP clock drift on host"
 
 def verify(port):
     rows = []
-    with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=210, trust_env=False) as client:
+    from triage.access import headers
+    with httpx.Client(headers=headers("http://127.0.0.1:8000"), base_url=f"http://127.0.0.1:{port}", timeout=210, trust_env=False) as client:
         def post(message, cpu, memory, disk, restarts):
             start = time.perf_counter()
             response = client.post("/triage?generate=true", json=dict(
