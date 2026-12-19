@@ -62,3 +62,12 @@ incident_panel(st.session_state.monitor)
     assert app.success
     app.checkbox[0].check().run(timeout=30)
     assert not app.exception and len(app.button) == 0
+
+
+def test_event_window_includes_boundary_and_skips_bad_timestamps():
+    rows = [sample(0), dict(sample(12), time="bad")]
+    events = [(1, "2026-01-01T00:00:30Z", "Demo", "failed"),
+              (2, "2026-01-01T00:00:30.000001Z", "Demo", "failed"),
+              (3, "invalid", "Demo", "failed")]
+    assert set(correlate(events, rows)) == {1}
+    assert not correlate(events, rows[1:])

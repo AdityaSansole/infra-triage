@@ -98,3 +98,84 @@ def test_forecast_backtest():
     rows = [dict(time=(datetime(2026, 1, 1) + timedelta(seconds=i*5)).isoformat(),
                  cpu=66+i, memory=20, disk=10) for i in range(25)]
     assert score(rows) == dict(hits=1, missed=0, false_alerts=0, quiet=2)
+
+
+def series(values):
+    return [dict(time=(datetime(2026, 1, 1) + timedelta(seconds=5*i)).isoformat(),
+                 cpu=x, memory=42, disk=55) for i, x in enumerate(values)]
+
+
+def test_short_trend_and_spike():
+    from evaluation.live_forecast import compare
+    ramp = series([25]*18 + [60, 65, 70, 75, 80, 85, 90])
+    result = compare(ramp)
+    assert result["original"]["missed"] == 1
+    assert result["combined"]["hits"] == 1
+    assert not forecast(series([25]*23 + [89]))
+    assert not forecast(series([25]*18 + [60, 65, 70, 78, 88, 83]))
+
+
+def test_gap_recovery_and_cache():
+    from evaluation.live_forecast import score
+    rows = series([10]*24 + [0]*5 + list(range(66, 91)))
+    del rows[24:29]
+    assert not forecast(rows[:47])
+    prediction = forecast(rows[:48])
+    assert len(prediction) == 1
+    prediction.clear()
+    assert forecast(rows[:48])
+    assert score(rows)["hits"] == 1
+    assert sum(score(rows[:48]).values()) == 0
+
+
+def test_current_pressure_without_forecast(monkeypatch):
+    clock = Obj(monotonic=lambda: now)
+    monkeypatch.setattr("copilot.__main__.time", clock)
+    host = Monitor()
+    client = TestClient(build(host, {}, "demo"))
+    client.headers["Authorization"] = "Bearer demo"
+    for i, row in enumerate(series([97]*7 + [54])):
+        now = i * 5
+        host.record(row, now)
+        data = client.get("/status").json()
+        if i == 0:
+            assert data["pressure"][0]["sustained"] is False and not data["forecast"]
+        if i == 6:
+            assert data["pressure"][0]["sustained"]
+            now += 16
+            assert not client.get("/status").json()["pressure"]
+    assert not data["pressure"]
+
+
+def test_replay_monitor():
+    from evaluation.replay_monitor import replay
+    result = replay(240)
+    assert result["opened"] == result["recovered"] == 4
+    assert result["readings"] == 180
+
+
+def test_dashboard_pressure_and_prediction(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    from copilot import panel
+    data = dict(system="Test", reading=series([97])[0], incidents=[], sources={},
+                events=[], message="Monitoring", forecast=["Disk may reach 95%"],
+                pressure=[dict(resource="CPU", used=97, limit=90, sustained=False, tip="Check apps")])
+    monkeypatch.setattr(panel, "request", lambda: data)
+    app = AppTest.from_string("from copilot.panel import live\nlive()").run(timeout=30)
+    assert not app.exception
+    assert "High on this reading" in app.warning[0].value
+    assert "Experimental forecast" in app.warning[1].value
+
+
+
+def test_near_limit_is_observed_not_forecast():
+    from time import monotonic
+    host = Monitor()
+    client = TestClient(build(host, {}, "test"))
+    client.headers["Authorization"] = "Bearer test"
+    for value, expected in [(87.9, False), (88, True), (89.9, True), (90, False)]:
+        host.record(series([value])[0], monotonic())
+        data = client.get("/status").json()
+        assert bool(data["near_limit"]) == expected
+        assert not data["forecast"]
+        assert bool(data["pressure"]) == (value >= 90)

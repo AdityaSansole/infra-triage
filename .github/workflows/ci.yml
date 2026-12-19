@@ -29,6 +29,8 @@ jobs:
         run: |
           grep -Ev '^(faiss-cpu|sentence-transformers)' requirements.txt > "$RUNNER_TEMP/test-requirements.txt"
           python -m pip install -r "$RUNNER_TEMP/test-requirements.txt"
+      - name: Check VS Code panel data
+        run: node tests/test-extension.js
       - name: Check lab manifests
         run: python infrastructure/run_lab_scenarios.py validate
       - name: Validate Compose with a dummy configuration

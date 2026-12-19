@@ -13,9 +13,11 @@ def correlate(records, history):
     events = pd.DataFrame(records, columns=["id", "time", "name", "action"])
     for frame in (samples, events):
         frame["at"] = pd.to_datetime(frame.time, format="mixed", utc=True, errors="coerce").dt.as_unit("ns")
-    pairs = pd.merge_asof(events.dropna(subset=["at"]).sort_values("at"),
-                          samples.dropna(subset=["at"]).sort_values("at"),
-                          on="at", direction="backward", tolerance=pd.Timedelta(seconds=30))
+        frame.dropna(subset=["at"], inplace=True)
+        # Keep both merge keys and tolerance in nanoseconds, including fractional timestamps.
+        frame["at"] = frame["at"].astype("int64")
+    pairs = pd.merge_asof(events.sort_values("at"), samples.sort_values("at"),
+                          on="at", direction="backward", tolerance=pd.Timedelta(seconds=30).value)
     return {row.id: f"{row.time_y} | CPU {row.cpu:g}% | Memory {row.memory:g}% | Disk {row.disk:g}%"
             for row in pairs.dropna(subset=["time_y"]).itertuples()}
 

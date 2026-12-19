@@ -8,7 +8,7 @@ server = FastMCP("Infra Triage")
 def get_system_health() -> dict:
     """Read local metrics, top applications and threshold projections."""
     data = request()
-    return {k: v for k, v in data.items() if k in ("system", "reading", "active", "message", "forecast", "error")}
+    return {k: v for k, v in data.items() if k in ("system", "reading", "active", "pressure", "near_limit", "message", "forecast", "error")}
 
 
 @server.tool()

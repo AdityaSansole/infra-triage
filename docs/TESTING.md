@@ -123,3 +123,21 @@ Decision / verified label or rejection reason:
 ```
 
 At the end run `python infrastructure/run_lab_scenarios.py cleanup --context $ctx`. The private kubeconfig is a credential. Keep it local. Destroy only the dedicated kind cluster when the lab session ends.
+
+## Copilot verification
+
+Run these from the repository root after installing the Python dependencies.
+
+```powershell
+python -m pytest -q
+node tests/test-extension.js
+python -m evaluation.replay_monitor
+python -m evaluation.copilot_load
+python -m evaluation.live_forecast --samples 181
+```
+
+The replay advances a simulated clock by five seconds per reading. It exercises alert grouping, recovery, failure correlation and eviction. The load check uses synthetic data and four concurrent in-process ASGI clients. It fails on an HTTP error or stale sample. Neither check starts a live listener.
+
+The final command samples the local computer for about 15 minutes and prints aggregate scores. To evaluate an existing private JSONL capture, use `python -m evaluation.live_forecast --input private/readings.jsonl`. Each record needs an ISO timestamp in `time` and numeric `cpu`, `memory` and `disk` percentages. Keep recordings out of Git.
+
+For an editor smoke test start the service and expand Explorer > Infra Triage. Confirm readings refresh, ask about CPU, and open an existing incident to check the timeline. Stop the service and check the disconnected message.

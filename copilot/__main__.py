@@ -12,7 +12,7 @@ import uvicorn
 from copilot.analysis import forecast, investigate
 from copilot.client import TOKEN
 from copilot.sources import Watch, docker_rows, pod_rows
-from triage.live import Monitor
+from triage.live import LABELS, LIMITS, TIPS, Monitor
 
 
 class Question(BaseModel):
@@ -44,7 +44,17 @@ def build(host, watches, token):
             history, events, active = host.snapshot()
             incidents = host.incident_list()
             stale = not history or time.monotonic() - host.last > 15 or bool(host.error)
-        return dict(system=host.system, reading=None if stale else history[-1],
+        reading = None if stale else history[-1]
+        pressure = []
+        near_limit = []
+        if reading:
+            for key, limit in LIMITS.items():
+                if limit - 2 <= reading[key] < limit:
+                    near_limit.append(dict(resource=LABELS[key], used=reading[key], limit=limit))
+                if reading[key] >= limit:
+                    pressure.append(dict(resource=LABELS[key], used=reading[key], limit=limit,
+                                         sustained=key in active, tip=TIPS[key]))
+        return dict(system=host.system, reading=reading, pressure=pressure, near_limit=near_limit,
                     message=host.error or ("Waiting for fresh readings" if stale else host.failure_status),
                     active=active, incidents=incidents, events=events,
                     forecast=[] if stale else forecast(history),
@@ -52,7 +62,7 @@ def build(host, watches, token):
 
     @app.post("/ask")
     def ask(body: Question):
-        if body.incident is None and (host.error or time.monotonic() - getattr(host, "last", 0) > 15):
+        if body.incident is None and (host.error or not host.history or time.monotonic() - host.last > 15):
             return {"answer": "Waiting for fresh readings."}
         try:
             return investigate(host, body.question, body.incident, body.generate)

@@ -27,10 +27,17 @@ def live():
         st.caption(data["system"] + " · " + r["time"])
         for col, key in zip(st.columns(3), ("cpu", "memory", "disk")):
             col.metric(key.upper(), f"{r[key]}%", border=True)
+        for item in data.get("near_limit", []):
+            st.info(f"{item['resource']} is near its alert threshold "
+                    f"({item['used']}% used, threshold {item['limit']}%).")
+        for item in data.get("pressure", []):
+            duration = "Sustained for at least 30 seconds" if item["sustained"] else "High on this reading"
+            st.warning(f"{item['resource']} is at {item['used']}% (limit {item['limit']}%). "
+                       f"{duration}. {item['tip']}")
         for text in data["forecast"]:
-            st.warning(text)
+            st.warning("Experimental forecast. " + text)
         if not data["forecast"]:
-            st.caption("Trend alerts need 24 continuous readings and a reliable rise toward a threshold.")
+            st.caption("Trend alerts need 24 continuous readings. Sudden spikes can occur without warning.")
     st.caption(data["message"])
     for name, source in data["sources"].items():
         st.text(name + " · " + source["status"])

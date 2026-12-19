@@ -135,3 +135,23 @@ The generator encodes strong correlations. Repeated templates make these results
 The copilot uses 24 to 60 consecutive five-second samples. It rejects gaps over 12 seconds. A rising Theil-Sen trend must beat a constant prediction on the final six readings by mean absolute error. The fitted trend must have a positive lower slope bound and project a threshold crossing within the observed duration, capped at five minutes. A synthetic ramp, flat series and gap test check behavior. A three-minute Windows trial with 37 readings scored 24 eligible metric intervals after warmup. Both next-sample crossings were missed, with zero false alarms and 22 correctly quiet intervals. This experimental indicator cannot reliably anticipate spikes. Run `python -m evaluation.live_forecast --samples 720` for approximately one hour. Already elevated metrics are excluded.
 
 A five-minute monitor trial collected 62 samples. At minute checkpoints process CPU ranged from 0.4 to 1.9 percent and resident memory from 16.3 to 55.3 MiB after an initial 141 MiB reading. These measurements cover the monitor and forecast loop only. Longer stability testing remains open.
+
+## Follow-up monitor evaluation
+
+The revised forecast also checks a six-reading local trend after the initial 24-reading warmup. It validates a median rate on the last two observations and only extrapolates a recent rise for up to ten seconds. Both methods restart warmup after a gap over 12 seconds.
+
+A 15-minute Windows monitor trial recorded 180 distinct samples over 896 seconds. The largest interval was six seconds. Process resident memory measured 82.2 MiB initially, 23.1 MiB at sample 61, 23.7 MiB at sample 121 and 23.5 MiB at the end. These are monitor process readings on one laptop.
+
+Next-reading evaluation used 371 eligible metric intervals after warmup, excluding readings already at or above threshold. All 16 observed crossings were memory events. A hit requires a projected crossing within the actual next sampling interval.
+
+| Method | Hits | Misses | False alerts | Correctly quiet |
+|---|---:|---:|---:|---:|
+| Original trend | 0 | 16 | 0 | 355 |
+| Combined trends | 0 | 16 | 0 | 355 |
+| Within two percentage points, exploratory baseline | 16 | 0 | 37 | 318 |
+
+The proximity rule was examined after seeing the trial. Its 37 false alerts make it unsuitable as a standalone forecast. The dashboard displays proximity as a current measurement. Both trend models missed every crossing, so rely on observed pressure for troubleshooting. A synthetic fast ramp checks algorithm behavior only.
+
+An accelerated 24-hour replay processed 17,280 samples and 288 failure reports. All 288 sustained CPU incidents recovered. Retention ended at 180 readings, 100 events, 100 incident records and at most 20 timeline entries per record. This checks bounded storage under replay. It does not establish multi-day service uptime.
+
+In a local ASGI benchmark, four concurrent clients made 1,000 authenticated status requests with synthetic readings. All returned the expected timestamp. Median latency was 12.85 ms and p95 was 28.24 ms. This excludes network transport, model generation and live collection.

@@ -1,4 +1,6 @@
 from datetime import datetime
+from functools import lru_cache
+from threading import Lock
 
 import httpx
 import numpy as np
@@ -7,22 +9,51 @@ from scipy.stats import theilslopes
 from triage.live import LIMITS, answer
 
 
-def projections(history):
+def recent_eta(t, y, limit):
+    """Validate a short local trend on two unseen readings before extrapolating."""
+    t, y = t[-6:], y[-6:]
+    if y[-1] >= limit or np.any(np.diff(y[-4:]) <= 0):
+        return None
+    rates = np.diff(y) / np.diff(t)
+    rate = np.median(rates[:3])
+    if rate <= 0:
+        return None
+    predicted = y[-3] + rate * (t[-2:] - t[-3])
+    if np.mean(abs(predicted - y[-2:])) >= np.mean(abs(y[-2:] - y[-3])):
+        return None
+    eta = (limit - y[-1]) / np.median(rates[-3:])
+    if 0 < eta <= 10:
+        return max(1, round(eta))
+    return None
+
+
+def projections(history, *, short=True):
     """Keep only rising trends that beat a constant forecast on recent samples."""
     rows = history[-60:]
     if len(rows) < 24:
         return []
     t = np.array([datetime.fromisoformat(r["time"]).timestamp() for r in rows])
+    gaps = np.flatnonzero((np.diff(t) <= 0) | (np.diff(t) > 12))
+    if gaps.size:
+        offset = gaps[-1] + 1
+        t, rows = t[offset:], rows[offset:]
+        if len(rows) < 24:
+            return []
     t -= t[0]
-    if min(np.diff(t)) <= 0 or max(np.diff(t)) > 12:
-        return []
     warnings = []
     for key, limit in LIMITS.items():
         y = np.array([r[key] for r in rows])
+        if y[-1] >= limit:
+            continue
+        if short:
+            eta = recent_eta(t, y, limit)
+            if eta is not None:
+                warnings.append((key, eta))
+                continue
         slope, offset, low, _ = theilslopes(y[:-6], t[:-6])
         error = np.mean(abs(y[-6:] - (offset + slope * t[-6:])))
         baseline = np.mean(abs(y[-6:] - y[-7]))
-        if low <= 0 or error >= baseline or y[-1] >= limit:
+        if low <= 0 or error >= baseline:
             continue
         fit = theilslopes(y, t)
         if fit.low_slope > 0:
@@ -32,9 +63,21 @@ def projections(history):
     return warnings
 
 
+_forecast_lock = Lock()
+
+
+@lru_cache(maxsize=2)
+def _forecast(samples):
+    history = [dict(zip(("time", *LIMITS), sample)) for sample in samples]
+    return tuple(f"{key.upper()} may reach {LIMITS[key]}% in about {eta}s if this trend continues."
+            for key, eta in projections(history))
+
+
 def forecast(history):
-    return [f"{key.upper()} may reach {LIMITS[key]}% in about {eta}s if this trend continues."
-            for key, eta in projections(history)]
+    # The dashboard, widget and IDE poll independently. Cache only numeric data and time.
+    samples = tuple((r["time"], *(r[key] for key in LIMITS)) for r in history[-60:])
+    with _forecast_lock:
+        return list(_forecast(samples))
 
 
 def investigate(monitor, question, uid=None, generate=False):

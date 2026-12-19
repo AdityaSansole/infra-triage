@@ -15,7 +15,7 @@ Module._load = function(name,...args){
   return old.call(this,name,...args);
 };
 global.fetch=async()=>({ok:true,json:async()=>({
-  reading:{cpu:4,memory:15,disk:40},forecast:[],incidents:[],events:[],
+  reading:{cpu:4,memory:91,disk:40},pressure:[{resource:'Memory',used:91,sustained:false,tip:'Review apps'}],forecast:[],incidents:[],events:[],
   sources:{Docker:{status:'Connected',items:[{name:'demo',state:'access denied',issue:'Check identity'}]}}
 })});
 const ctx={subscriptions:[]};
@@ -24,7 +24,8 @@ setImmediate(()=>{
   for(const sub of ctx.subscriptions) sub?.dispose?.();
   const rows=provider.getChildren();
   assert.match(rows[0].label,/CPU 4%/);
-  assert.match(rows[2].label,/access denied/);
-  assert.equal(rows[2].tooltip,'Check identity');
+  assert.match(rows[1].label,/Memory high now: 91%/);
+  assert.match(rows[3].label,/access denied/);
+  assert.equal(rows[3].tooltip,'Check identity');
   console.log('Panel data and tooltip passed');
 });

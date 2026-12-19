@@ -9,6 +9,9 @@ def summary(data):
         return data.get("error") or data["message"]
     r = data["reading"]
     lines = [f"CPU {r['cpu']}%   RAM {r['memory']}%   Disk {r['disk']}%"]
+    for item in data.get("pressure", []):
+        if not item["sustained"]:
+            lines.append(f"{item['resource']} high now. {item['tip']}")
     lines.extend(data["forecast"])
     for name, source in data["sources"].items():
         issues = [i for i in source["items"] if i["issue"]]

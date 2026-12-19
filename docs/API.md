@@ -39,3 +39,7 @@ With a missing percentage, inspect `missing_metrics` and the optional `suggestio
 The native service listens on 127.0.0.1 port 8765. Clients read the bearer credential from ~/.infra-triage/token. Keep this file private. GET /status returns the latest reading, incidents, events, forecast and source snapshots. POST /ask accepts `{"question":"What happened?","incident":1,"generate":false}`. Omit incident for host questions. Only explicit generation for a selected incident uses Ollama. General questions use keyword matching.
 
 MCP tools are get_system_health, get_incidents, get_container_status and ask_about_incident. All are read-only.
+
+### Reading status
+
+The dashboard distinguishes measurements from projections. The `near_limit` array lists metrics within two percentage points below the threshold. The `pressure` array lists current readings at or above threshold, including `sustained` and a troubleshooting tip. Both are empty for missing or stale samples. The threshold is 90% for CPU and memory and 95% for disk. `forecast` contains experimental trend estimates. A forecast can be absent even when the next sample crosses a threshold.

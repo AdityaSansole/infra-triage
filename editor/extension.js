@@ -33,6 +33,9 @@ function activate(context) {
       const data = await request();
       const r = data.reading;
       rows = [row(r ? 'CPU ' + r.cpu + '%   RAM ' + r.memory + '%   Disk ' + r.disk + '%' : data.message, 'pulse')];
+      for (const item of data.pressure || []) {
+        if (!item.sustained) rows.push(row(item.resource + ' high now: ' + item.used + '%', 'warning', item.tip));
+      }
       for (const text of data.forecast) rows.push(row(text, 'graph'));
       for (const [name, source] of Object.entries(data.sources)) {
         rows.push(row(name + ' · ' + source.status, 'server'));
