@@ -81,6 +81,17 @@ Open the [dashboard](http://127.0.0.1:8501) or [API docs](http://127.0.0.1:8000/
 
 If using the existing interpreter with dependencies installed, simply use `python` for both launch commands. No external service is required for the keyword baseline. First use trains the small forests in memory.
 
+## Monitor this computer
+
+Open **Live monitor** on the [native dashboard](http://127.0.0.1:8501) and select **Start monitoring**. Use the loopback launch command above on a trusted personal computer. This view samples the machine running Streamlit. It does not require a running API, Ollama or uploaded files.
+
+- Check current CPU, memory and system drive use every five seconds. CPU rankings need two samples. Process names are grouped, and inaccessible processes are skipped.
+- Watch for 30 seconds of sustained pressure at 90% CPU or memory or 95% disk usage. A recovery event appears once usage falls more than three percentage points below the threshold.
+- See recent Windows application crash and hang reports or Linux systemd failure and core dump summaries. The monitor polls every 15 seconds for up to 40 records from the previous two minutes. Coverage depends on system logging and permissions.
+- Ask "Which app uses the most memory?", "Any crashes?" or "What happened recently?" Answers use local keyword matching and measured data. A busy app alone does not establish a cause.
+
+The dashboard process shares up to 180 samples and 100 events across local tabs. Closing a tab leaves monitoring running. Select **Stop and clear monitoring history** or stop the Streamlit process to end collection. History is held in memory and separate from saved manual checks. Direct remote sessions and the Compose profile disable this view. Do not expose the local dashboard through a proxy.
+
 ## What the lab uncovered
 
 Only two of eight Kubernetes trials had all required metrics. For the remaining six, the text-only fallback suggested the correct fault family five times and withheld one suggestion. All six stayed in review. [See the observations and limitations](docs/EVALUATION.md#linux-and-kubernetes-lab-results).

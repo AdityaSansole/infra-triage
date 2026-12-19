@@ -59,7 +59,7 @@ def measurements(item):
     for col, field, label in zip(st.columns(4), FIELDS, LABELS):
         value = item[field]
         suffix = "" if field == "restarts" else "%"
-        col.metric(label, "—" if value is None else f"{value:g}{suffix}", border=True)
+        col.metric(label, "â€”" if value is None else f"{value:g}{suffix}", border=True)
 
 
 def show_result(row):
@@ -80,16 +80,16 @@ def show_result(row):
                        if key != "restarts" and evidence[key] >= 95]
             if evidence["restarts"] >= 4:
                 reasons.append(f"{evidence['restarts']} restarts")
-            st.warning("Check soon — " + ", ".join(reasons) + ".")
+            st.warning("Check soon â€” " + ", ".join(reasons) + ".")
         st.caption("POSSIBLE EXPLANATION" if not missing else "CLUE FROM THE LOG")
         st.subheader(title)
         st.write("**What to do first**")
         st.write(step if "." not in doc["id"] else doc["check"])
-        st.link_button("Read the troubleshooting reference ↗", doc["url"])
+        st.link_button("Read the troubleshooting reference â†—", doc["url"])
         if result.get("draft"):
-            st.write("**Optional AI explanation • verify against the reference**")
+            st.write("**Optional AI explanation â€¢ verify against the reference**")
             st.text(result["draft"]["diagnosis"])
-            st.caption("Source ID · " + result["draft"]["citation"])
+            st.caption("Source ID Â· " + result["draft"]["citation"])
         if result.get("generation_error"):
             st.info("The local AI explanation was unavailable. You can still use the documented check.")
     else:
@@ -102,7 +102,7 @@ def show_result(row):
             st.write(doc["check"])
         vote = result.get("text_vote", result.get("vote"))
         if vote is not None:
-            st.caption(f"Model vote for the leading category • {vote:.0%}. This is not the probability that the cause is correct.")
+            st.caption(f"Model vote for the leading category â€¢ {vote:.0%}. This is not the probability that the cause is correct.")
         if result["anomaly"] is not None:
             st.write("Resource use looks unusual compared with training examples." if result["anomaly"]
                      else "Resource use was within the model's usual range. An error can still occur.")
@@ -130,15 +130,15 @@ def history():
     by_id = {row["id"]: row for row in rows}
     def label(uid):
         row = by_id[uid]
-        return f"#{uid}  ·  {row['created_utc'][:16].replace('T', ' ')} UTC  ·  {row['evidence']['message'][:60]}"
+        return f"#{uid}  Â·  {row['created_utc'][:16].replace('T', ' ')} UTC  Â·  {row['evidence']['message'][:60]}"
     uid = st.selectbox("Open a saved check", list(by_id), format_func=label)
     row = by_id[uid]
     measurements(row["evidence"])
     show_result(row)
     with st.expander("View trends and all saved checks"):
         df = pd.json_normalize(rows)
-        st.write(f"{len(df)} checks · {df['result.anomaly'].eq(True).sum()} unusual readings · "
-                 f"{df['result.severity'].eq('high').sum()} high priority · "
+        st.write(f"{len(df)} checks Â· {df['result.anomaly'].eq(True).sum()} unusual readings Â· "
+                 f"{df['result.severity'].eq('high').sum()} high priority Â· "
                  f"{df['result.severity'].eq('review').sum()} need review")
         metrics = df.set_index("id")[[f"evidence.{f}" for f in FIELDS[:3]]].sort_index()
         if metrics.notna().any().any():
@@ -158,7 +158,7 @@ def investigate(example):
         name = st.selectbox("1. Choose a sample problem", list(EXAMPLES))
         message, *values = EXAMPLES[name]
         item = dict(source="synthetic", message=message, **dict(zip(FIELDS, values)))
-        st.caption("Sample error and readings • no connection to your computer or cluster")
+        st.caption("Sample error and readings â€¢ no connection to your computer or cluster")
         st.code(message, language=None)
         measurements(item)
         if None in values:
@@ -184,7 +184,7 @@ def investigate(example):
         if not item["message"] or item["restarts"] is None:
             st.error("Enter the error and the number of restarts. Use 0 only if there were no restarts.")
             return
-        with st.spinner("Checking the log and looking for a matching reference…"):
+        with st.spinner("Checking the log and looking for a matching referenceâ€¦"):
             row = request("POST", "/triage", json=item, params={"generate": gen})
         st.session_state.last_check = (item, gen, row)
     previous = st.session_state.get("last_check")
@@ -196,9 +196,12 @@ def investigate(example):
 st.markdown("<style>.stMainBlockContainer{max-width:900px;padding-top:3.5rem} h1,h2,h3{letter-spacing:-.025em}</style>", unsafe_allow_html=True)
 st.title("Infra Triage")
 st.write("Find out what a Linux or Kubernetes error means and what to check first.")
-mode = st.radio("Choose a task", ["Try an example", "Check my own log", "Past checks"],
+mode = st.radio("Choose a task", ["Try an example", "Check my own log", "Past checks", "Live monitor"],
                 horizontal=True, label_visibility="collapsed")
-if mode == "Past checks":
+if mode == "Live monitor":
+    from triage.live_ui import render
+    render()
+elif mode == "Past checks":
     history()
 else:
     investigate(mode == "Try an example")
