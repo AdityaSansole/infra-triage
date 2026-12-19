@@ -179,3 +179,22 @@ def test_near_limit_is_observed_not_forecast():
         assert bool(data["near_limit"]) == expected
         assert not data["forecast"]
         assert bool(data["pressure"]) == (value >= 90)
+
+
+def test_memory_rebound_uses_prior_readings_only():
+    from evaluation.live_forecast import compare
+    rows = series([30]*25)
+    for row in rows[-5:-1]:
+        row["memory"] = 91
+    rows[-1]["memory"] = 89.5
+    assert not forecast(rows)
+    rows[-6]["memory"] = 92
+    alert, = forecast(rows)
+    assert "5 of the previous 12" in alert
+    target = dict(series([30]*26)[-1], memory=91)
+    assert compare(rows + [target])["with_rebound"]["hits"] == 1
+    target["memory"] = 88
+    assert compare(rows + [target])["with_rebound"]["false_alerts"] == 1
+    assert not forecast(rows[:-1] + [dict(rows[-1], memory=90)])
+    assert not forecast(rows[:-1] + [dict(rows[-1], memory=88.9)])
+    assert not forecast(rows[:-1] + [dict(rows[-1], time=rows[-2]["time"])])

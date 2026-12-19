@@ -63,14 +63,36 @@ def projections(history, *, short=True):
     return warnings
 
 
+def memory_rebound(history):
+    """Forecast a return to high RAM on the next poll after recent pressure."""
+    if len(history) < 24:
+        return 0
+    limit = LIMITS["memory"]
+    if not limit - 1 <= history[-1]["memory"] < limit:
+        return 0
+    times = [datetime.fromisoformat(r["time"]) for r in history[-24:]]
+    if any(not 0 < (b - a).total_seconds() <= 12 for a, b in zip(times, times[1:])):
+        return 0
+    count = sum(row["memory"] >= limit for row in history[-13:-1])
+    return count if count >= 5 else 0
+
+
 _forecast_lock = Lock()
 
 
 @lru_cache(maxsize=2)
 def _forecast(samples):
     history = [dict(zip(("time", *LIMITS), sample)) for sample in samples]
-    return tuple(f"{key.upper()} may reach {LIMITS[key]}% in about {eta}s if this trend continues."
-            for key, eta in projections(history))
+    count = memory_rebound(history)
+    alerts = []
+    if count:
+        alerts.append(f"Memory may return to {LIMITS['memory']}% on the next reading. "
+                      f"It reached that level in {count} of the previous 12 readings. "
+                      "Check the largest apps.")
+    for key, eta in projections(history):
+        if key != "memory" or not count:
+            alerts.append(f"{key.upper()} may reach {LIMITS[key]}% in about {eta}s if this trend continues.")
+    return tuple(alerts)
 
 
 def forecast(history):

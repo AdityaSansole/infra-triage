@@ -6,11 +6,11 @@ from pathlib import Path
 import time
 
 import psutil
-from copilot.analysis import projections
+from copilot.analysis import memory_rebound, projections
 from triage.live import LIMITS, Sampler
 
 
-def score(rows, *, short=True, start=24, proximity=False):
+def score(rows, *, short=True, start=24, proximity=False, rebound=True):
     counts = dict(hits=0, missed=0, false_alerts=0, quiet=0)
     for i in range(max(24, start), len(rows)):
         window = rows[max(0, i - 60):i+1]
@@ -23,6 +23,8 @@ def score(rows, *, short=True, start=24, proximity=False):
             if rows[i-1][key] >= limit:
                 continue
             predicted = projected.get(key, float("inf")) <= elapsed
+            if rebound and key == "memory" and memory_rebound(window[:-1]):
+                predicted = True
             if proximity:
                 predicted = rows[i-1][key] >= limit - 2
             actual = rows[i][key] >= limit
@@ -33,8 +35,9 @@ def score(rows, *, short=True, start=24, proximity=False):
 
 def compare(rows, start=24):
     return dict(readings=len(rows), first_target=max(24, start),
-                original=score(rows, short=False, start=start),
-                combined=score(rows, start=start),
+                original=score(rows, short=False, start=start, rebound=False),
+                combined=score(rows, start=start, rebound=False),
+                with_rebound=score(rows, start=start),
                 proximity_baseline=score(rows, start=start, proximity=True))
 
 

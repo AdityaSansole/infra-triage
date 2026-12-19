@@ -155,3 +155,13 @@ The proximity rule was examined after seeing the trial. Its 37 false alerts make
 An accelerated 24-hour replay processed 17,280 samples and 288 failure reports. All 288 sustained CPU incidents recovered. Retention ended at 180 readings, 100 events, 100 incident records and at most 20 timeline entries per record. This checks bounded storage under replay. It does not establish multi-day service uptime.
 
 In a local ASGI benchmark, four concurrent clients made 1,000 authenticated status requests with synthetic readings. All returned the expected timestamp. Median latency was 12.85 ms and p95 was 28.24 ms. This excludes network transport, model generation and live collection.
+
+## Predicting repeated memory pressure
+
+The trend models missed repeated crossings when RAM usage fluctuated around 90%. The added rule forecasts a return to 90% on the next reading when current usage is at least 89% but below 90% and at least five of the preceding twelve samples reached 90%. It requires 24 continuous readings, resets after gaps over 12 seconds and suppresses duplicate memory forecasts. It leaves CPU and disk forecasting unchanged.
+
+The five-reading cutoff was selected after comparing cutoffs from three to ten on the 180-reading development trace. The original trend and combined trends each missed all 16 crossings. Adding the rule gave 9 hits, 7 misses, 7 false alerts and 348 correctly quiet intervals. Precision and recall were both 56.25% on this trace. The three-reading cutoff caught 13 crossings but gave 19 false alerts. These are development results, so they cannot establish accuracy on new systems.
+
+Reproduce the comparison with the live forecast command in [Testing](TESTING.md#copilot-verification). The output key 'with_rebound' scores the deployed approach. Each prediction uses only preceding observations. Counts are per eligible metric interval, excluding metrics already above or at their threshold.
+
+On a separate four-minute recording with 49 readings, 63 metric intervals were eligible. The new method caught 2 of 6 crossings, missed 4 and produced 1 false alert and 56 correctly quiet intervals. Both trend baselines missed all 6. The proximity baseline caught all 6 with 5 false alerts. This small follow-up supports keeping observed alerts enabled independently of forecasts.
