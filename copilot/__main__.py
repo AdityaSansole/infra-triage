@@ -67,7 +67,10 @@ def main():
     parser.add_argument("--docker", action="store_true")
     parser.add_argument("--context")
     parser.add_argument("--namespace")
+    parser.add_argument("--logs", action="store_true", help="Scan recent workload logs for known symptoms")
     args = parser.parse_args()
+    if args.logs and not (args.docker or args.context):
+        parser.error("--logs requires a workload source")
     if bool(args.context) != bool(args.namespace):
         parser.error("Supply both --context and --namespace")
     watches = {}
@@ -76,14 +79,14 @@ def main():
         def read_docker():
             with_client = docker.from_env(timeout=6)
             try:
-                return docker_rows(with_client)
+                return docker_rows(with_client, args.logs)
             finally:
                 with_client.close()
         watches["Docker"] = Watch(read_docker)
     if args.context:
         from kubernetes import config, client as kube
         api = kube.CoreV1Api(config.new_client_from_config(context=args.context))
-        watches["Kubernetes / " + args.namespace] = Watch(lambda: pod_rows(api, args.namespace))
+        watches["Kubernetes / " + args.namespace] = Watch(lambda: pod_rows(api, args.namespace, args.logs))
     TOKEN.parent.mkdir(mode=0o700, exist_ok=True)
     try:
         with os.fdopen(os.open(TOKEN, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:

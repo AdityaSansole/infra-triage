@@ -26,6 +26,7 @@ def summary(data):
 def main():
     root = tk.Tk()
     root.title("Infra Triage")
+    root.minsize(350, 80)
     root.attributes("-topmost", True)
     label = tk.Label(root, text="Connecting...", bg="#102336", fg="#c3fbea",
                      padx=14, pady=12, wraplength=320, justify="left")

@@ -65,3 +65,36 @@ def test_private_service(monkeypatch):
     monkeypatch.setattr("triage.engine.draft", Mock(side_effect=ValueError))
     response = client.post("/ask", json=dict(incident=uid, question="why", generate=True)).json()
     assert response["evidence"] and "No validated" in response["hypothesis"]
+
+
+def test_log_privacy_and_opt_in():
+    client = Mock()
+    c = Mock(id="x", attrs={"State": "running"})
+    client.containers.list.return_value = [c]
+    c.logs.return_value = b"ERROR permission denied secret\nwarning secret"
+    assert docker_rows(client)[0]["healthy"]
+    c.logs.assert_not_called()
+    row, = docker_rows(client, True)
+    assert "secret" not in str(row) and "access denied" in row["state"]
+    assert not row["healthy"] and "warning" in row["logs"]
+    c.logs.side_effect = RuntimeError("secret")
+    row, = docker_rows(client, True)
+    assert row["logs"] == "Unavailable" and "secret" not in str(row)
+
+
+def test_log_budget_and_kube_scope():
+    api = Mock()
+    status = Obj(phase="Running", conditions=[], init_container_statuses=[],
+                 container_statuses=[Obj(name="web", state=None)])
+    api.list_namespaced_pod.return_value.items = [
+        Obj(metadata=Obj(name=str(i)), status=status) for i in range(6)]
+    api.read_namespaced_pod_log.return_value = "No space left on device"
+    rows = pod_rows(api, "lab", True)
+    assert api.read_namespaced_pod_log.call_count == 4
+    assert "disk full" in rows[0]["state"] and "logs" not in rows[-1]
+
+def test_forecast_backtest():
+    from evaluation.live_forecast import score
+    rows = [dict(time=(datetime(2026, 1, 1) + timedelta(seconds=i*5)).isoformat(),
+                 cpu=66+i, memory=20, disk=10) for i in range(25)]
+    assert score(rows) == dict(hits=1, missed=0, false_alerts=0, quiet=2)

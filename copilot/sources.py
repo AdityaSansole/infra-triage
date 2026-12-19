@@ -1,3 +1,5 @@
+from datetime import datetime, timezone, timedelta
+from copilot.logs import annotate
 from collections import deque
 from threading import Lock
 from time import monotonic
@@ -5,7 +7,8 @@ from time import monotonic
 from triage.live import stamp
 
 
-def docker_rows(client):
+def docker_rows(client, logs=False):
+    budget = 4
     rows = {}
     for container in client.containers.list(all=True, sparse=True, limit=101):
         data = container.attrs
@@ -19,10 +22,15 @@ def docker_rows(client):
             issue = ""
         rows[container.id] = dict(name=names[0].lstrip("/"), state="unhealthy" if "(unhealthy)" in detail else state,
                                   issue=issue, healthy=state == "running" and not issue and "(health: starting)" not in detail)
+        if logs and budget and state == "running":
+            budget -= 1
+            since = datetime.now(timezone.utc) - timedelta(seconds=30)
+            annotate(rows[container.id], lambda: container.logs(tail=100, since=since))
     return list(rows.values())
 
 
-def pod_rows(api, namespace):
+def pod_rows(api, namespace, logs=False):
+    budget = 4
     pods = api.list_namespaced_pod(namespace, limit=101, _request_timeout=6)
     rows = []
     for pod in pods.items:
@@ -43,6 +51,11 @@ def pod_rows(api, namespace):
             issue = ""
         rows.append(dict(name=pod.metadata.name, state=", ".join(reasons) or status.phase,
                          issue=issue, healthy=ready and not issue))
+        if logs and budget and status.phase == "Running" and status.container_statuses:
+            budget -= 1
+            annotate(rows[-1], lambda: api.read_namespaced_pod_log(
+                pod.metadata.name, namespace, container=status.container_statuses[0].name,
+                since_seconds=30, tail_lines=100, limit_bytes=65536, _request_timeout=3))
     return rows
 
 

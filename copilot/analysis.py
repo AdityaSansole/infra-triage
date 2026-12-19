@@ -7,7 +7,7 @@ from scipy.stats import theilslopes
 from triage.live import LIMITS, answer
 
 
-def forecast(history):
+def projections(history):
     """Keep only rising trends that beat a constant forecast on recent samples."""
     rows = history[-60:]
     if len(rows) < 24:
@@ -28,8 +28,13 @@ def forecast(history):
         if fit.low_slope > 0:
             eta = (limit - y[-1]) / fit.slope
             if 0 < eta <= min(300, t[-1]):
-                warnings.append(f"{key.upper()} may reach {limit}% in about {max(1, round(eta))}s if this trend continues.")
+                warnings.append((key, max(1, round(eta))))
     return warnings
+
+
+def forecast(history):
+    return [f"{key.upper()} may reach {LIMITS[key]}% in about {eta}s if this trend continues."
+            for key, eta in projections(history)]
 
 
 def investigate(monitor, question, uid=None, generate=False):
