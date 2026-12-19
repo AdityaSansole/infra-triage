@@ -4,7 +4,7 @@
 
 **Linux and Kubernetes troubleshooting with machine learning and retrieval-augmented generation**
 
-[Aditya Sansole](https://github.com/AdityaSansole) · [Quick demo](docs/DEPLOYMENT.md#two-minute-walkthrough) · [Test results](docs/EVALUATION.md)
+[Aditya Sansole](https://github.com/AdityaSansole) · [Requirements](requirement.md) · [Quick demo](docs/DEPLOYMENT.md#two-minute-walkthrough) · [Test results](docs/EVALUATION.md)
 
 Infra Triage turns logs, Kubernetes events and resource metrics into a suggested diagnosis, a documented next check and a case history you can filter by source. It runs locally and leaves remediation to the engineer.
 
@@ -29,6 +29,7 @@ The application suggests a documentation check and keeps this case in review. Mi
 
 | Guide | What you can learn |
 |---|---|
+| [Technical requirements](requirement.md) | Choose hardware, software and optional services for your setup |
 | [Architecture](docs/ARCHITECTURE.md) | Follow a snapshot through the models, decision rules and database |
 | [API](docs/API.md) | Submit evidence and retrieve stored cases |
 | [Data pipeline](docs/DATA_PIPELINE.md) | Collect and prepare Linux and Kubernetes observations |
