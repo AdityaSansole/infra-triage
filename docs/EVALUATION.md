@@ -129,3 +129,7 @@ Windows CPU run with Python 3.13.15, scikit-learn 1.9.0, sentence-transformers 6
 | Warm p50 / p95 | 135 / 373 ms | In-process dense triage excluding initialization, HTTP, SQL and generation |
 
 The generator encodes strong correlations. Repeated templates make these results optimistic. In a separate [HTTP evaluation](../results/answers_release.json), local Qwen produced seven drafts with matching citation IDs. Six met the full review rubric. See [limitations and latency](#generated-diagnoses). The project has no production accuracy or time-savings estimate.
+
+## Threshold forecast
+
+The copilot uses 24 to 60 consecutive five-second samples. It rejects gaps over 12 seconds. A rising Theil-Sen trend must beat a constant prediction on the final six readings by mean absolute error. The fitted trend must have a positive lower slope bound and project a threshold crossing within the observed duration, capped at five minutes. A synthetic ramp, flat series and gap test check behavior. Real-world forecast accuracy has not been measured.

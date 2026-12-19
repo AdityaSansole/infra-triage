@@ -1,0 +1,100 @@
+import argparse
+from contextlib import asynccontextmanager
+import os
+import secrets
+import threading
+import time
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field
+import uvicorn
+
+from copilot.analysis import forecast, investigate
+from copilot.client import TOKEN
+from copilot.sources import Watch, docker_rows, pod_rows
+from triage.live import Monitor
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=400)
+    incident: int | None = None
+    generate: bool = False
+
+
+def build(host, watches, token):
+    @asynccontextmanager
+    async def lifespan(app):
+        host.thread.start()
+        for watch in watches.values():
+            threading.Thread(target=watch.run, args=(host.stop,), daemon=True).start()
+        try:
+            yield
+        finally:
+            host.stop.set()
+
+    def authorize(authorization: str = Header("")):
+        if not secrets.compare_digest(authorization.encode(), ("Bearer " + token).encode()):
+            raise HTTPException(401)
+
+    app = FastAPI(lifespan=lifespan, dependencies=[Depends(authorize)], openapi_url=None)
+
+    @app.get("/status")
+    def status():
+        with host.lock:
+            history, events, active = host.snapshot()
+            incidents = host.incident_list()
+            stale = not history or time.monotonic() - host.last > 15 or bool(host.error)
+        return dict(system=host.system, reading=None if stale else history[-1],
+                    message=host.error or ("Waiting for fresh readings" if stale else host.failure_status),
+                    active=active, incidents=incidents, events=events,
+                    forecast=[] if stale else forecast(history),
+                    sources={k: v.snapshot() for k, v in watches.items()})
+
+    @app.post("/ask")
+    def ask(body: Question):
+        if body.incident is None and (host.error or time.monotonic() - getattr(host, "last", 0) > 15):
+            return {"answer": "Waiting for fresh readings."}
+        try:
+            return investigate(host, body.question, body.incident, body.generate)
+        except LookupError:
+            return {"answer": "Incident no longer available. Refresh the list."}
+
+    return app
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--docker", action="store_true")
+    parser.add_argument("--context")
+    parser.add_argument("--namespace")
+    args = parser.parse_args()
+    if bool(args.context) != bool(args.namespace):
+        parser.error("Supply both --context and --namespace")
+    watches = {}
+    if args.docker:
+        import docker
+        def read_docker():
+            with_client = docker.from_env(timeout=6)
+            try:
+                return docker_rows(with_client)
+            finally:
+                with_client.close()
+        watches["Docker"] = Watch(read_docker)
+    if args.context:
+        from kubernetes import config, client as kube
+        api = kube.CoreV1Api(config.new_client_from_config(context=args.context))
+        watches["Kubernetes / " + args.namespace] = Watch(lambda: pod_rows(api, args.namespace))
+    TOKEN.parent.mkdir(mode=0o700, exist_ok=True)
+    try:
+        with os.fdopen(os.open(TOKEN, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+            f.write(secrets.token_urlsafe(32))
+    except FileExistsError:
+        pass
+    token = TOKEN.read_text().strip()
+    if len(token) < 32:
+        parser.error("Invalid local credential")
+    uvicorn.run(build(Monitor(), watches, token), host="127.0.0.1", port=8765, access_log=False)
+
+
+if __name__ == "__main__":
+    main()

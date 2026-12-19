@@ -15,3 +15,6 @@ answers_current.json
 *.jsonl
 !tests/fixtures/linux_journal_warnings.jsonl
 pytest-cache-files-*/
+
+.optional/
+debug.log

@@ -1,0 +1,19 @@
+{
+  "name": "infra-triage",
+  "displayName": "Infra Triage",
+  "description": "Local resource alerts, forecasts and incident evidence in Explorer",
+  "publisher": "AdityaSansole",
+  "version": "0.1.0",
+  "repository": "https://github.com/AdityaSansole/infra-triage",
+  "engines": {"vscode": "^1.90.0"},
+  "extensionKind": ["ui"],
+  "main": "./extension.js",
+  "contributes": {
+    "views": {"explorer": [{"id":"infraTriage", "name":"Infra Triage"}]},
+    "commands": [
+      {"command":"infraTriage.ask","title":"Infra Triage: Ask about this computer"},
+      {"command":"infraTriage.details","title":"Infra Triage: Show incident evidence"}
+    ],
+    "menus":{"view/title":[{"command":"infraTriage.ask","when":"view == infraTriage"}]}
+  }
+}

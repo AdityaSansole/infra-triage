@@ -101,3 +101,25 @@ python infrastructure/run_lab_scenarios.py cleanup --context kind-lab
 Cleanup targets pods and services labeled `app.kubernetes.io/part-of=infra-triage-lab` in the lab namespace. It leaves the namespace, quota and unrelated resources intact.
 
 For a new cluster, follow the [kind setup and trial procedure](TESTING.md#collect-and-verify-kubernetes-lab-observations).
+
+## Copilot clients
+
+Start one native service per computer. For Docker use `python -m copilot --docker` with a trusted Docker environment. For Kubernetes add `--context YOUR_CONTEXT --namespace YOUR_NAMESPACE` using a trusted kubeconfig with permission to list pods in that namespace. Both switches can be combined. The connectors read status metadata every 15 seconds, display up to 100 objects per source and flag changes. They do not stream raw logs. Brief failures between polls may be missed.
+
+- Desktop widget: run `python -m copilot.widget` in another terminal. Close the window to hide it.
+- VS Code: from the repository run `cd editor`, then `npx --yes @vscode/vsce package --skip-license --out ../../infra-triage.vsix` and `code --install-extension ../../infra-triage.vsix`. Expand **Explorer > Infra Triage**. Select an incident for its evidence or run **Infra Triage: Ask about this computer** from the command palette.
+- MCP: configure a trusted local client to launch the following stdio server. Replace both paths. A client may send tool results including application and workload names to its model provider.
+
+```json
+{
+  "mcpServers": {
+    "infra-triage": {
+      "command": "C:/path/to/python.exe",
+      "args": ["-m", "copilot.mcp_server"],
+      "cwd": "C:/path/to/infra-triage"
+    }
+  }
+}
+```
+
+Use the native dashboard bound to loopback. Host monitoring is disabled in Compose. The service needs no separate triage API. Allow time for the first reading before troubleshooting connectivity.

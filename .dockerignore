@@ -1,6 +1,10 @@
 *
 !*.py
 !requirements.txt
+!copilot/
+!copilot/panel.py
+!copilot/client.py
+!copilot/__init__.py
 !triage/
 !triage/*.py
 !triage/notes.tsv

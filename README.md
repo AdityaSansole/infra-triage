@@ -107,3 +107,16 @@ Only two of eight Kubernetes trials had all required metrics. For the remaining 
 Local single-user use only. The service lacks authentication. Regex masking is incomplete. Use synthetic data or reviewed lab logs only. Keep raw logs, credentials, cluster configs and local databases out of Git. Never execute generated text. App timestamps record ingestion. Snapshot counts can include repeats.
 
 Aditya Sansole developed this project with implementation and testing assistance from Codex and Antigravity. Design references include [OpenShift Lightspeed](https://github.com/openshift/lightspeed-service) for documentation grounding, [K8sGPT](https://github.com/k8sgpt-ai/k8sgpt) for resource analysis and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) for evidence-driven investigation. [Loghub](https://github.com/logpai/loghub) is a candidate external dataset. No repository code or dataset was copied. The fourteen notes are original summaries and suggested checks. [Each links to its public reference](triage/notes.tsv). Review upstream licenses before redistributing documentation, models or logs.
+
+## Live infrastructure copilot
+
+Run these commands from the repository in a native Python environment.
+
+```powershell
+python -m pip install -r requirements-copilot.txt
+python -m copilot
+```
+
+In another terminal run `python -m streamlit run dashboard.py --server.address 127.0.0.1`. Select **Copilot**. Ask "Which app uses the most memory?" or choose an incident to review its timeline. Optional local Ollama explanations use the last five timeline entries. Verify hypotheses before acting.
+
+The background service keeps monitoring while the page is closed. Stop it with Ctrl+C to discard its in-memory session. The separate Live monitor page has its own history. See [desktop, VS Code, Docker, Kubernetes and MCP setup](docs/DEPLOYMENT.md#copilot-clients).

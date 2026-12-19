@@ -62,3 +62,7 @@ The manifest validator and offline tests run without a live cluster. If they pas
 | `127.0.0.1:11434` | Optional Ollama service |
 
 Choose one startup method at a time because native and Compose deployments use the same host ports. Compose keeps PostgreSQL on its internal network. Keep the unauthenticated API on loopback and exclude credentials, raw logs and local databases from commits.
+
+## Optional copilot
+
+Install requirements-copilot.txt in the same interpreter as the dashboard. It adds SciPy, the Docker and Kubernetes Python SDKs and the MCP SDK. The floating widget requires Tk and a graphical session. Building the extension requires Node.js and npm. Running it requires VS Code 1.90 or newer. Optional explanations use local Ollama with qwen2.5:1.5b by default.

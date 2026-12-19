@@ -196,9 +196,12 @@ def investigate(example):
 st.markdown("<style>.stMainBlockContainer{max-width:900px;padding-top:3.5rem} h1,h2,h3{letter-spacing:-.025em}</style>", unsafe_allow_html=True)
 st.title("Infra Triage")
 st.write("Check a Linux or Kubernetes error, or open Live monitor to track laptop incidents.")
-mode = st.radio("Choose a task", ["Try an example", "Check my own log", "Past checks", "Live monitor"],
+mode = st.radio("Choose a task", ["Try an example", "Check my own log", "Past checks", "Live monitor", "Copilot"],
                 horizontal=True, label_visibility="collapsed")
-if mode == "Live monitor":
+if mode == "Copilot":
+    from copilot.panel import render
+    render()
+elif mode == "Live monitor":
     from triage.live_ui import render
     render()
 elif mode == "Past checks":

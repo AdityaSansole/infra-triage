@@ -33,3 +33,9 @@ The [request models](../api.py) reject unknown keys. Invalid input such as `cpu:
 The example above should return `result.status` of `hypothesis`, `prediction` of `memory` and `severity` of `high`. Check `source` for the note and URL. If the generator fails, inspect `generation_error` and use the note.
 
 With a missing percentage, inspect `missing_metrics` and the optional `suggestion`. A `text match for review` remains unscored. For `insufficient evidence`, collect corroborating events before acting. The [walkthrough](DEPLOYMENT.md#two-minute-walkthrough) sends all three examples and compares their responses.
+
+## Local copilot
+
+The native service listens on 127.0.0.1 port 8765. Clients read the bearer credential from ~/.infra-triage/token. Keep this file private. GET /status returns the latest reading, incidents, events, forecast and source snapshots. POST /ask accepts `{"question":"What happened?","incident":1,"generate":false}`. Omit incident for host questions. Only explicit generation for a selected incident uses Ollama. General questions use keyword matching.
+
+MCP tools are get_system_health, get_incidents, get_container_status and ask_about_incident. All are read-only.
