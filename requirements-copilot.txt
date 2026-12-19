@@ -3,3 +3,4 @@ docker>=7,<8
 kubernetes>=32,<38
 mcp>=1.12,<2
 scipy>=1.13,<2
+plyer>=2.1,<3

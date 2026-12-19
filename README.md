@@ -124,3 +124,7 @@ In another terminal run `python -m streamlit run dashboard.py --server.address 1
 For optional workload log alerts run `python -m copilot --docker --logs`. Only enable this on trusted workloads. See the deployment guide for Kubernetes access and sampling limits.
 
 The background service keeps monitoring while the page is closed. Stop it with Ctrl+C to discard its in-memory session. The separate Live monitor page has its own history. See [desktop, VS Code, Docker, Kubernetes and MCP setup](docs/DEPLOYMENT.md#copilot-clients).
+
+## Connected monitoring
+
+Open Copilot and turn on **Use live readings** in the assistant. Ask "Why is my computer slow right now?" to retrieve host guidance alongside the latest measurements. Start the monitor with `python -m copilot --notify` for desktop alerts. See [background startup, remote Linux and recovery](docs/DEPLOYMENT.md#connected-monitoring) for optional setup.

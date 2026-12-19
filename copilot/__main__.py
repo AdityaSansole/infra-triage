@@ -2,6 +2,7 @@ import argparse
 from contextlib import asynccontextmanager
 import os
 import secrets
+import sys
 import threading
 import time
 
@@ -11,6 +12,8 @@ import uvicorn
 
 from copilot.analysis import forecast, investigate
 from copilot.client import TOKEN
+from copilot.remote import alias, linux_rows
+from copilot.alerts import notify_loop
 from copilot.sources import Watch, docker_rows, pod_rows
 from triage.live import LABELS, LIMITS, TIPS, Monitor
 
@@ -21,10 +24,12 @@ class Question(BaseModel):
     generate: bool = False
 
 
-def build(host, watches, token):
+def build(host, watches, token, notify=False):
     @asynccontextmanager
     async def lifespan(app):
         host.thread.start()
+        if notify:
+            threading.Thread(target=notify_loop, args=(host, watches), daemon=True).start()
         for watch in watches.values():
             threading.Thread(target=watch.run, args=(host.stop,), daemon=True).start()
         try:
@@ -73,17 +78,24 @@ def build(host, watches, token):
 
 
 def main():
+    # pythonw has no console streams. Uvicorn checks stderr during startup.
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w")
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w")
     parser = argparse.ArgumentParser()
     parser.add_argument("--docker", action="store_true")
     parser.add_argument("--context")
     parser.add_argument("--namespace")
     parser.add_argument("--logs", action="store_true", help="Scan recent workload logs for known symptoms")
+    parser.add_argument("--linux", type=alias, action="append", default=[], help="Trusted SSH alias, repeatable")
+    parser.add_argument("--notify", action="store_true", help="Send desktop alerts to the current user")
     args = parser.parse_args()
     if args.logs and not (args.docker or args.context):
         parser.error("--logs requires a workload source")
     if bool(args.context) != bool(args.namespace):
         parser.error("Supply both --context and --namespace")
-    watches = {}
+    watches = {f'Linux / {name}': Watch(lambda n=name: linux_rows(n)) for name in args.linux}
     if args.docker:
         import docker
         def read_docker():
@@ -106,7 +118,7 @@ def main():
     token = TOKEN.read_text().strip()
     if len(token) < 32:
         parser.error("Invalid local credential")
-    uvicorn.run(build(Monitor(), watches, token), host="127.0.0.1", port=8765, access_log=False)
+    uvicorn.run(build(Monitor(), watches, token, args.notify), host="127.0.0.1", port=8765, access_log=False)
 
 
 if __name__ == "__main__":

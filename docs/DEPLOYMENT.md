@@ -123,3 +123,42 @@ Start one native service per computer. For Docker use `python -m copilot --docke
 ```
 
 Use the native dashboard bound to loopback. Host monitoring is disabled in Compose. The service needs no separate triage API. Allow time for the first reading before troubleshooting connectivity.
+
+## Connected monitoring
+
+Install `requirements-copilot.txt` in the interpreter used to run the monitor. Only run one monitor on port 8765. Stop any foreground monitor with Ctrl+C before switching to background mode. The dashboard and analysis API are separate processes.
+
+### Notifications and background startup
+
+Use `python -m copilot --notify` to request desktop alerts. Plyer needs a working signed-in desktop with notifications allowed. The monitor sends a generic count, batches changes for up to a minute and suppresses unchanged failures. Alerts include open host incidents, flagged workloads, failed remote checks and unavailable connectors. Existing incidents can alert on startup. No external messaging account is needed.
+
+Windows PowerShell, from the repository root, in the activated Python environment:
+
+```powershell
+.\infrastructure\monitor.ps1 Install -Notify
+.\infrastructure\monitor.ps1 Status
+```
+
+This registers a limited, per-user Task Scheduler job using pythonw and starts it immediately. It runs at sign-in and ends at logout. Use the same script with Stop, Start or Remove to manage it. To change options remove the task and reinstall. Optional install flags include -Docker, -Logs and -Linux labserver. The registered interpreter and repository paths must stay in place.
+
+On a Linux desktop the supplied systemd user service assumes a checkout at ~/infra-triage with a .venv. Adjust the two paths to your installation. Use a user session with a notification provider or omit --notify on headless hosts.
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp infrastructure/infra-triage.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now infra-triage.service
+systemctl --user status infra-triage.service
+```
+
+To stop and disable, run `systemctl --user disable --now infra-triage.service`.
+
+### Remote Linux probe
+
+Only use machines you administer or have permission to observe. On the remote machine install Python 3 and psutil for a dedicated unprivileged user. Place infrastructure/infra_probe.py in that user's ~/.local/bin/infra_probe.py. Run it with python3 to verify JSON output. Configure a trusted SSH alias locally with key-based access and verify the server host key independently before the first connection. Prefer a dedicated SSH key restricted to this fixed probe command.
+
+Run `python -m copilot --linux labserver --notify` with your configured alias. Repeat --linux for additional hosts. Copilot polls the probe over SSH with strict host key checks and no interactive passwords or agent forwarding. The agent returns CPU, RAM, root disk use and the number of failed systemd services when available. It does not open an inbound web port or collect raw remote logs. Select the Linux source under Evidence from. A failed connection clears its readings.
+
+### Human-approved recovery
+
+The only executable action starts a local Docker container that exited unsuccessfully. Only mark a trusted, disposable workload at creation with `--label infra-triage.recovery=start`. Inspect its entrypoint, volumes and logs before proceeding. Starting it can resume jobs and write data. The dashboard shows a review command for eligible failures. In an interactive terminal use `python -m copilot.recover CONTAINER_ID`. The CLI checks the local Docker socket, shows the target and requires the exact confirmation phrase. Anything else cancels. It rechecks the exit state and finish time before starting. Check health and logs afterward. Remote Docker contexts, Kubernetes, SSH, chat and MCP cannot execute this action.

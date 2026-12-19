@@ -37,6 +37,8 @@ def render():
             state.pop("monitor")
             st.rerun()
     panel(monitor)
+    from triage.telemetry import monitor_data
+    return lambda: monitor_data(monitor)
 
 
 def incident_panel(monitor):

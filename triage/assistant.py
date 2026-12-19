@@ -41,8 +41,12 @@ def respond(question, incident="", previous="", generate=True):
         doc = NOTES.get(previous)
     if not doc:
         return {"answer": "I couldn't find a reliable reference. Include an error such as OOMKilled, permission denied or connection refused."}
+    return explain(question, incident, doc, "FAISS" if index.dense else "TF-IDF", generate)
+
+
+def explain(question, incident, doc, method, generate):
     result = dict(answer=doc["context"], check=doc["check"], source=doc,
-                  mode="Reference", index="FAISS" if index.dense else "TF-IDF")
+                  mode="Reference", index=method)
     if generate:
         try:
             result["answer"] = draft(dict(question=question, incident=incident), doc, chat=True)["diagnosis"]

@@ -12,6 +12,7 @@ def render():
         return
     st.caption("This view follows the background service. It has its own session, separate from Live monitor.")
     live()
+    return request
 
 
 @st.fragment(run_every=5)
@@ -43,6 +44,11 @@ def live():
         st.text(name + " · " + source["status"])
         if source["items"]:
             st.dataframe(source["items"], hide_index=True)
+        for row in source["items"]:
+            if name == "Docker" and row.get("review"):
+                st.text("Review failed container: " + row["name"])
+                st.caption("If this is a local container, inspect its logs first. This command asks before starting it.")
+                st.code("python -m copilot.recover " + row["review"])
         for change in source["changes"][:4]:
             st.text(change)
     items = {i["id"]: i for i in data["incidents"]}

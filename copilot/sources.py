@@ -22,6 +22,8 @@ def docker_rows(client, logs=False):
             issue = ""
         rows[container.id] = dict(name=names[0].lstrip("/"), state="unhealthy" if "(unhealthy)" in detail else state,
                                   issue=issue, healthy=state == "running" and not issue and "(health: starting)" not in detail)
+        if (state == "exited" and issue and (data.get("Labels") or {}).get("infra-triage.recovery") == "start"):
+            rows[container.id]["review"] = container.id[:12]
         if logs and budget and state == "running":
             budget -= 1
             since = datetime.now(timezone.utc) - timedelta(seconds=30)

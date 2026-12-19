@@ -210,6 +210,7 @@ def investigate(example):
 
 
 mode, opened = shell()
+telemetry = None
 st.session_state.rag_context = ("", "")
 if opened:
     main, right = st.columns([2.45, 1], gap="medium")
@@ -224,14 +225,14 @@ with main:
             with st.container(key="page"):
                 if mode == "Copilot":
                     from copilot.panel import render
-                    render()
+                    telemetry = render()
                 elif mode == "Live monitor":
                     from triage.live_ui import render
-                    render()
+                    telemetry = render()
                 else:
                     history()
     except ServiceUnavailable:
         pass
 if opened:
     with right.container(key="ragpanel"):
-        chat(*st.session_state.rag_context)
+        chat(*st.session_state.rag_context, telemetry=telemetry)

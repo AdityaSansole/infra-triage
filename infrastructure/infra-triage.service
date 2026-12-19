@@ -1,0 +1,13 @@
+[Unit]
+Description=Infra Triage user monitor
+
+[Service]
+Type=simple
+WorkingDirectory=%h/infra-triage
+ExecStart=%h/infra-triage/.venv/bin/python -m copilot --notify
+Restart=on-failure
+RestartSec=15
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

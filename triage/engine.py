@@ -33,8 +33,8 @@ def models():
 
 
 class Search:
-    def __init__(self, dense=False):
-        self.docs = list(NOTES.values())
+    def __init__(self, dense=False, docs=None):
+        self.docs = list(NOTES.values() if docs is None else docs)
         texts = [d["context"] + " " + d["check"] for d in self.docs]
         self.dense = dense
         if dense:
