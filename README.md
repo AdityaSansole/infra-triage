@@ -12,6 +12,8 @@ For example, an `OOMKilled` event tells you how a container stopped. To investig
 
 ## Dashboard
 
+Use the **Assistant** switch to open the [right-hand troubleshooting chat](docs/RAG_PIPELINE.md#dashboard-assistant). Try **What does OOMKilled mean?** or include the selected error and ask what to check first. Turn off **Local AI** for direct reference lookup.
+
 The dashboard connects each observation to the supporting note and a next check. These screenshots use an isolated database with synthetic examples.
 
 ![Memory hypothesis with resource history, severity and a documented next step](docs/screenshots/memory.png)

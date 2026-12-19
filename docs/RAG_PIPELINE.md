@@ -32,3 +32,11 @@ $env:OMP_NUM_THREADS="2"
 ```
 
 `evaluation/evaluate.py` writes results/results_current.json and preserves the release snapshot. Set DENSE=1 to include both retrieval methods. The optional local generator uses Ollama on loopback. With Ollama running, run `ollama pull qwen2.5:1.5b` if absent and select **Draft with local Ollama**. Check every generated statement against the linked material. A failed or malformed response leaves the note available.
+
+## Dashboard assistant
+
+Open Assistant from the top navigation. On desktop the chat sits beside the workspace. On small screens it follows the workspace. Choose a suggested question or type a question and press Enter. Select Include sample error to ask about the chosen example. For pasted logs or saved checks, inclusion is opt-in. Remove secrets before entering text because masking is best effort.
+
+The dashboard searches its own local copy of the notes without writing a case to the database. It uses TF-IDF by default. Set DENSE=1 in the dashboard environment for the optional cached MiniLM and FAISS index. If initialization fails, the assistant falls back to keyword retrieval. The answer labels the retrieval method. A short follow-up can reuse the previous source. Questions without a matching reference prompt for more evidence.
+
+Local AI sends the question, selected context and matching note to Ollama on loopback. A missing or invalid model response falls back to the original note. Reference links and next checks come from the note. Citation validation checks the identifier, not factual correctness. The last ten turns stay in Streamlit session state until cleared or the session ends.

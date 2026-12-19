@@ -6,7 +6,8 @@ import httpx
 import pandas as pd
 import streamlit as st
 
-from triage.design import section, shell, snapshot
+from triage.chat_ui import chat
+from triage.design import banner, section, shell, snapshot
 
 st.set_page_config(page_title="Infra Triage", layout="wide", page_icon=":material/monitor_heart:")
 BASE = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
@@ -33,6 +34,10 @@ FIELDS = ("cpu", "memory", "disk", "restarts")
 LABELS = ("CPU", "Memory", "Disk", "Restarts")
 
 
+class ServiceUnavailable(Exception):
+    pass
+
+
 def request(method, path, **kwargs):
     try:
         response = httpx.request(method, BASE + path, timeout=240, **kwargs)
@@ -55,7 +60,7 @@ def request(method, path, **kwargs):
             st.error("The analysis service returned an error. Check the API terminal for details.")
     except httpx.HTTPError:
         st.error("Connection interrupted. Check Past checks before submitting again.")
-    st.stop()
+    raise ServiceUnavailable()
 
 
 def measurements(item):
@@ -138,6 +143,7 @@ def history():
     row = by_id[uid]
     measurements(row["evidence"])
     show_result(row)
+    st.session_state.rag_context = (row["evidence"]["message"], f"saved check #{uid}")
     with st.expander("View trends and all saved checks"):
         df = pd.json_normalize(rows)
         st.write(f"{len(df)} checks · {df['result.anomaly'].eq(True).sum()} unusual readings · "
@@ -183,6 +189,7 @@ def investigate(example):
                            for col, label in zip(st.columns(3), LABELS)]
             item = dict(message=message.strip(), source="manual", restarts=restarts,
                         **dict(zip(FIELDS, metrics)))
+    st.session_state.rag_context = (item["message"], "sample error" if example else "log text")
     with form:
         gen = False
         if os.getenv("NO_OLLAMA") != "1" and None not in item.values():
@@ -202,16 +209,29 @@ def investigate(example):
             show_result(previous[2])
 
 
-mode = shell()
-if mode in ("Try an example", "Check my own log"):
-    investigate(mode == "Try an example")
+mode, opened = shell()
+st.session_state.rag_context = ("", "")
+if opened:
+    main, right = st.columns([2.45, 1], gap="medium")
 else:
-    with st.container(key="page"):
-        if mode == "Copilot":
-            from copilot.panel import render
-            render()
-        elif mode == "Live monitor":
-            from triage.live_ui import render
-            render()
+    main = st.container()
+with main:
+    banner(mode)
+    try:
+        if mode in ("Try an example", "Check my own log"):
+            investigate(mode == "Try an example")
         else:
-            history()
+            with st.container(key="page"):
+                if mode == "Copilot":
+                    from copilot.panel import render
+                    render()
+                elif mode == "Live monitor":
+                    from triage.live_ui import render
+                    render()
+                else:
+                    history()
+    except ServiceUnavailable:
+        pass
+if opened:
+    with right.container(key="ragpanel"):
+        chat(*st.session_state.rag_context)

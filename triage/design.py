@@ -15,7 +15,7 @@ STYLE = """
 <style>
 [data-testid=stAppViewContainer],.stApp{background:#f4f7fb}
 header[data-testid=stHeader],#MainMenu,footer{display:none}
-.stMainBlockContainer{max-width:1220px;padding:0 36px 56px}
+.stMainBlockContainer{max-width:1640px;padding:0 36px 56px}
 .stMainBlockContainer [data-testid=stVerticalBlock]{gap:1rem}
 .stApp,.stApp p,.stApp input,.stApp textarea,.stApp button{font-family:Inter,"Segoe UI",Arial,sans-serif}
 .stApp{color:#182940}
@@ -76,6 +76,25 @@ background:#fff;border:1px solid #e0e7f1;border-radius:17px;padding:25px;box-sha
 .st-key-navbar [role=radiogroup] p{font-size:13px}
 .hero img{display:none}.hero>div{width:100%}.hero{margin-top:0}.hero .summary{font-size:14px}
 }
+
+.st-key-ragpanel{background:white;border:1px solid #d8e3f1;border-radius:16px;padding:21px;margin-top:10px;box-shadow:0 4px 15px #0a315309}
+.st-key-ragpanel .section-title{margin:0;color:#163564}
+.st-key-ragpanel .section-title span{background:#e5f0ff}
+.st-key-ragpanel [data-testid=stChatMessage]{padding:12px 8px;gap:8px}
+.st-key-ragpanel [data-testid=stText]{font:15px/1.55 "Segoe UI",Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.st-key-ragpanel [data-testid=stChatInput]{border:1px solid #adc6eb;border-radius:13px}
+.st-key-ragpanel [data-testid=stButton] button{justify-content:flex-start;text-align:left;background:#f4f8ff;color:#1a54a6;border:1px solid #dbe8fc;padding:9px 12px}
+.st-key-ragpanel [data-testid=stButton] button:hover{background:#e9f2ff}
+.st-key-ragpanel a{overflow-wrap:anywhere}
+@media(min-width:1101px){
+[data-testid=stColumn]:has(.st-key-ragpanel){position:sticky;top:6px;align-self:flex-start}
+}
+@media(max-width:1100px){
+[data-testid=stHorizontalBlock]:has(> [data-testid=stColumn] .st-key-ragpanel){flex-wrap:wrap}
+[data-testid=stColumn]:has(.st-key-ragpanel),[data-testid=stColumn]:has(.hero){min-width:100%}
+.st-key-navbar [data-testid=stHorizontalBlock]{flex-wrap:wrap}
+.st-key-navbar [data-testid=stColumn]{min-width:fit-content}
+}
 </style>
 """
 
@@ -111,13 +130,17 @@ def illustration():
 def shell():
     st.html(STYLE)
     with st.container(key="navbar"):
-        brand, nav = st.columns([1, 4], vertical_alignment="center")
+        brand, nav, switch = st.columns([1.25, 5, 1], vertical_alignment="center")
         logo = svg('<rect width="24" height="24" rx="7" fill="#1766df" stroke="none"/><path d="M4 12h4l2-6 4 12 2-6h4"/>', 36, 36, color="white")
         brand.markdown(f'<div class="brand">{logo}<div>Infra<b>Triage</b></div></div>', unsafe_allow_html=True)
         mode = nav.radio("Choose a task", list(PAGES), horizontal=True, label_visibility="collapsed")
+        opened = switch.toggle("Assistant", value=True, key="show_assistant")
+    return mode, opened
+
+
+def banner(mode):
     title, subtitle = PAGES[mode]
     st.markdown(f'<section class="hero">{illustration()}<div><div class="eyebrow">LINUX &amp; KUBERNETES</div><div class="headline" role="heading" aria-level="1">{title}</div><div class="summary">{subtitle}</div></div></section>', unsafe_allow_html=True)
-    return mode
 
 
 def section(title, path):
