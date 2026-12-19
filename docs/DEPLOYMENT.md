@@ -22,7 +22,7 @@ The API and UI share the CPU image. PostgreSQL stays on the Compose network. The
 
 ## Two-minute walkthrough
 
-Open the [dashboard](http://127.0.0.1:8501). Use **Refresh** after submitting requests from a shell. The following works in PowerShell with either deployment. Each POST creates one persistent case.
+Open the [dashboard](http://127.0.0.1:8501). Open **Past checks** and use **Refresh** after submitting requests from a shell. The following works in PowerShell with either deployment. Each POST creates one persistent case.
 
 ```powershell
 $base = "http://127.0.0.1:8000"
@@ -39,7 +39,7 @@ $full.result, $partial.result, $unknown.result | Select-Object status, severity,
 1. Inspect the first ID. Memory at 98% makes this a high-priority hypothesis. Open the reference. A sample taken after a restart cannot establish the earlier peak. Ask for the termination reason, limit and node events.
 2. Inspect the second ID. An unknown disk percentage stays null. Look for a memory suggestion labeled for review. The full prediction and anomaly flag are absent. A true zero would have a different meaning.
 3. Inspect the third ID. A disconnected USB device offers no evidence of exhausted storage. The assistant should withhold a source and draft. A classifier vote alone cannot justify advice.
-4. Select **Add 16 demo snapshots** and filter by evidence source. Explain why a high classifier vote can coexist with no anomaly. Use [the field report](EVALUATION.md#linux-and-kubernetes-lab-results) to contrast a real missing image with a CPU saturation event.
+4. In **Past checks**, select **Add 16 demo snapshots** and filter by evidence source. Explain why a high classifier vote can coexist with no anomaly. Use [the field report](EVALUATION.md#linux-and-kubernetes-lab-results) to contrast a real missing image with a CPU saturation event.
 
 ## Verify persistence and analytics
 

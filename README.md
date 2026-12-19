@@ -4,7 +4,7 @@
 
 **Linux and Kubernetes troubleshooting with machine learning and retrieval-augmented generation**
 
-[Aditya Sansole](https://github.com/AdityaSansole) · [Requirements](requirement.md) · [Quick demo](docs/DEPLOYMENT.md#two-minute-walkthrough) · [Test results](docs/EVALUATION.md)
+[Aditya Sansole](https://github.com/AdityaSansole) Â· [Requirements](requirement.md) Â· [Quick demo](docs/DEPLOYMENT.md#two-minute-walkthrough) Â· [Test results](docs/EVALUATION.md)
 
 Infra Triage turns logs, Kubernetes events and resource metrics into a suggested diagnosis, a documented next check and a case history you can filter by source. It runs locally and leaves remediation to the engineer.
 
@@ -12,7 +12,7 @@ For example, an `OOMKilled` event tells you how a container stopped. To investig
 
 ## Dashboard
 
-The dashboard connects each observation to the supporting note and a next check. These screenshots use an isolated database with 18 synthetic snapshots.
+The dashboard connects each observation to the supporting note and a next check. These screenshots use an isolated database with synthetic examples.
 
 ![Memory hypothesis with resource history, severity and a documented next step](docs/screenshots/memory.png)
 
@@ -73,7 +73,11 @@ Open another terminal in this directory.
 .\.venv\Scripts\python -m streamlit run dashboard.py --server.address 127.0.0.1
 ```
 
-Open [dashboard](http://127.0.0.1:8501) or [API docs](http://127.0.0.1:8000/docs). Click **Analyze** with the default memory example. Read the evidence, check the source and compare the classifier vote with the anomaly flag. Click **Add 16 demo snapshots** once. Filter synthetic data, inspect a second case, then try an unfamiliar message. The review queue is a useful outcome. Each submission creates a row.
+Open the [dashboard](http://127.0.0.1:8501) or [API docs](http://127.0.0.1:8000/docs). Keep both terminals running.
+
+1. **Try an example** and click **Check this example**. Read the possible explanation and first troubleshooting step.
+2. **Check my own log** accepts a sanitized error and restart count. Leave unknown percentages blank.
+3. **Past checks** lets you reopen saved results, filter by source and expand trends. Each submission saves one check.
 
 If using the existing interpreter with dependencies installed, simply use `python` for both launch commands. No external service is required for the keyword baseline. First use trains the small forests in memory.
 
