@@ -1,0 +1,35 @@
+[Infra Triage](../README.md)
+
+# REST API
+
+Start the [local service](../README.md#run-locally) and open [Swagger UI](http://127.0.0.1:8000/docs). The service has no authentication. Keep it on loopback and submit reviewed data only.
+
+| Request | Successful response |
+|---|---|
+| `POST /triage` | A stored case with `id`, `created_utc`, `evidence` and `result` |
+| `GET /history?limit=20` | Array of cases, newest first. Default 200, range 1–1000 |
+| `POST /demo` | Array of IDs for 16 newly inserted synthetic snapshots |
+
+## Submit a case
+
+Send JSON with `Content-Type: application/json`. Add `?generate=true` to request a local draft for a supported complete fault. The default is false.
+
+```json
+{"source":"lab/api","message":"OOMKilled memory limit","cpu":42,"memory":98,"disk":56,"restarts":3}
+```
+
+| Field | Contract |
+|---|---|
+| `source` | Optional string, 1–120 characters, defaults to `manual` |
+| `message` | Required string, 1–4096 characters before masking and truncation |
+| `cpu`, `memory`, `disk` | Include all three keys. Each accepts a percentage from 0 to 100 or explicit `null` |
+| `restarts` | Required integer from 0 to 1,000,000 |
+| `details` | Optional object with `pod_phase`, `disk_free_bytes`, `failed_services` or `metric_notes` |
+
+The [request models](../api.py) reject unknown keys. Invalid input such as `cpu: 101` or an omitted disk field returns HTTP 422. Sending `"disk": null` is valid.
+
+## Interpret the response
+
+The example above should return `result.status` of `hypothesis`, `prediction` of `memory` and `severity` of `high`. Check `source` for the note and URL. If the generator fails, inspect `generation_error` and use the note.
+
+With a missing percentage, inspect `missing_metrics` and the optional `suggestion`. A `text match for review` remains unscored. For `insufficient evidence`, collect corroborating events before acting. The [walkthrough](DEPLOYMENT.md#two-minute-walkthrough) sends all three examples and compares their responses.

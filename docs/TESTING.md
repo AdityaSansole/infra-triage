@@ -1,8 +1,34 @@
-# Collect and verify Kubernetes lab observations
+[Infra Triage](../README.md)
+
+# Testing and validation
+
+Run commands from the repository root. The offline suite uses synthetic fixtures, mocked cluster commands, isolated SQLite storage and Streamlit app tests. A successful offline run does not verify a live cluster or local LLM.
+
+## Reproduce the measurements
+
+Use a native environment with the dependencies installed.
+
+```powershell
+python -m pytest -q
+python infrastructure/run_lab_scenarios.py validate
+python eda.py
+python compare_models.py
+python evaluate.py
+```
+
+Set `DENSE=1` with the model cached to include FAISS. The [evaluation notes](EVALUATION.md) separate the original results from the current corpus. With Ollama running locally and Qwen downloaded, `python verify_answers.py` sends synthetic prompts to an isolated HTTP server backed by temporary SQLite. Read `answers_current.json` before interpreting the counts. The [lab runbook](#collect-and-verify-kubernetes-lab-observations) describes how to collect a new local dataset for `python evaluate_lab.py` and `python check_fallback.py`. Private observations are excluded from the release.
+
+`compare_models.py` rewrites `comparison.json`. Use a clean checkout for comparisons. The [dashboard walkthrough](DEPLOYMENT.md#two-minute-walkthrough) also covers persistence across service restarts.
+
+## Continuous integration
+
+The [GitHub Actions workflow](../.github/workflows/ci.yml) checks the lab manifests, validates Docker Compose and runs the offline tests on Ubuntu with Python 3.12. It runs on pushes to main, pull requests and manual dispatch. The workflow skips the optional embedding dependencies and requires neither cluster credentials nor model downloads. [Separate benchmarks](EVALUATION.md) cover MiniLM, FAISS, local generation and live infrastructure.
+
+## Collect and verify Kubernetes lab observations
 
 Run these PowerShell commands from the project root. Use the private kubeconfig of a disposable local kind cluster. Never point this exercise at a shared cluster. Confirm the server is the loopback endpoint of the intended node before applying anything. The context name alone is insufficient.
 
-## 1. Check the environment
+### 1. Check the environment
 
 The original cluster was removed after the experiment. To recreate it, start Docker Desktop and use the [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/) to obtain kind. Choose an unused name and kubeconfig path. For example, from the project root with kind on PATH, run the following only for a new lab.
 
@@ -26,7 +52,7 @@ python infrastructure/run_lab_scenarios.py list
 
 Require Ready nodes, a working Metrics Server and actual pod samples. Use one experiment at a time. The named namespace must be dedicated to this lab. Cleanup removes all lab-labeled pods and services in it.
 
-## 2. Healthy baseline
+### 2. Healthy baseline
 
 ```powershell
 python infrastructure/run_lab_scenarios.py apply --context $ctx --scenario 00-healthy-control
@@ -38,7 +64,7 @@ python infrastructure/capture_trial.py --context $ctx --scenario 00-healthy-cont
 
 Allow one or two scrape intervals for metrics. Look for a Ready app container, zero restarts and the health check log. Keep the printed run ID. View its private JSON before accepting it. For a measured disk percentage use the appropriate mount and pass its percentage via --disk. Never fill missing fields with example numbers.
 
-## 3. Repeated startup failure
+### 3. Repeated startup failure
 
 ```powershell
 python infrastructure/run_lab_scenarios.py cleanup --context $ctx
@@ -52,7 +78,7 @@ python infrastructure/capture_trial.py --context $ctx --scenario 01-crashloopbac
 
 Wait until a restart has occurred. Confirm the waiting reason CrashLoopBackOff, previous exit code 1 and missing configuration message. This injected process deliberately exits. It does not prove a real config file is absent.
 
-## 4. Recovery and review
+### 4. Recovery and review
 
 Run cleanup, then repeat step 2 with a fresh pod. Confirm the later control is healthy. This verifies recovery by replacing the failing workload with the control. It does not prove that an in-place repair works. Review the saved observations before accepting them. Replace all placeholders.
 
@@ -65,7 +91,7 @@ python compare_models.py --lab private/reviewed.jsonl
 
 Exit 2 from capture means evidence did not match. Inspect cause before retrying. Reject unrelated failures, contaminated samples, missing discriminating evidence and repeated observations of an already accepted pod. Keep rejected runs out of model evaluation. Use one reviewer at a time. Keep private/ out of version control.
 
-## 5. Remaining trials
+### 5. Remaining trials
 
 Repeat the cleanup, apply, capture and recovery sequence per row. Substitute the scenario key in both apply and capture. Existing resource caps and deadlines stay in place.
 
@@ -80,7 +106,7 @@ Repeat the cleanup, apply, capture and recovery sequence per row. Substitute the
 
 For Linux use a disposable systemd host. Run `python collect.py --details` and compare with `df -h /`, `systemctl --failed --type=service` and recent journal warnings. Review locally. Avoid mixing host-wide metrics with container-limit percentages.
 
-## Blank review record
+### Blank review record
 
 ```text
 Run ID / observed UTC / environment:

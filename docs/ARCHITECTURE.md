@@ -1,0 +1,65 @@
+[Infra Triage](../README.md)
+
+# System architecture
+
+Infra Triage processes one snapshot per request. Collection runs separately from the API. The dashboard reads stored observations and sends new ones through [FastAPI](API.md). The API needs no cluster credentials.
+
+## What happens inside
+
+```mermaid
+flowchart LR
+  A[Journal + psutil] --> C[Reviewed snapshot]
+  B[Pod status + logs + events + supplied metrics] --> C
+  C --> D[FastAPI validation and masking]
+  U[Streamlit or replay] --> D
+  D --> E[Combined or text-only Random Forest]
+  D --> F[Isolation Forest on complete rows]
+  D --> G[TF-IDF or MiniLM + FAISS]
+  N[Curated notes with source URLs] --> G
+  E --> H[Agreement and severity rules]
+  F --> H
+  G --> H
+  H --> I[Hypothesis or review]
+  I --> J[Optional Qwen draft on supported complete cases]
+  I --> K[(SQL case history)]
+  J --> K
+  K --> L[Dashboard and analysis]
+```
+
+### How the assistant makes a decision
+
+A Random Forest combines log text and numeric features. A separate Isolation Forest trained on healthy samples flags unusual resource use. The classifier and the top documentation match must agree before the assistant recommends a check. A missing metric switches the request to a text-only review path and disables anomaly scoring and draft generation.
+
+FastAPI stores each snapshot in the `cases` table with a generated ID, UTC ingestion time, evidence JSON and result JSON. Native mode uses SQLite. Docker Compose uses PostgreSQL. Repeated snapshots can belong to the same incident.
+
+## Decision rules
+
+| Evidence | Response |
+|---|---|
+| Any percentage missing | Run text-only review. Leave the combined prediction, vote, anomaly and draft empty |
+| Complete, normal vote at least 0.55 and no anomaly | Return `no alert` with informational priority |
+| Complete, supported fault and either four or more restarts or at least one resource at 95% or higher | Return a high-priority hypothesis |
+| Other supported complete fault | Return a medium-priority hypothesis |
+| Conflicting or weak evidence | Request review and withhold advice |
+
+The [retrieval rules](RAG_PIPELINE.md) decide whether a fault has sufficient support. A raw classifier prediction can still appear in the stored record after the application withholds a recommendation.
+
+## Persistence
+
+The `cases` table has an integer primary key (`id`), a UTC ingestion timestamp (`created_utc`), and two JSON columns (`evidence` and `result`). The API inserts a new row for every submission. The [SQL example](../analysis.sql) groups observations by hour, resource and category. Repeated submissions can describe one incident.
+
+## Repository map
+
+| File | Purpose |
+|---|---|
+| data.py | Seeded simulation, message partitions and numeric features |
+| collect.py | One-shot host or Kubernetes collection with review |
+| engine.py, notes.tsv | ML, retrieval, original pipe-delimited notes, citation validation |
+| api.py, dashboard.py | HTTP routes, SQL storage and Streamlit review |
+| eda.py, analysis.sql | Descriptive analysis and PostgreSQL aggregation |
+| evaluate.py, results_release.json | Repeatable benchmark and recorded metrics |
+| test_system.py, test_dashboard.py | Collector-to-API integration, storage, split, fallback and UI tests |
+| test_engine.py, test_collect.py | Credential masking, draft validation and offline collector tests |
+| Dockerfile, compose.yaml | Tested PostgreSQL deployment with API and UI health checks |
+| verify_answers.py, check_fallback.py, pilot.py | HTTP generation tests, partial evidence replay and local human pilot |
+| infrastructure/, kubernetes/ | Lab setup, fault scenarios, evidence capture and recovery checks |

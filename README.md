@@ -4,9 +4,9 @@
 
 **Linux and Kubernetes troubleshooting with machine learning and retrieval-augmented generation**
 
-[Aditya Sansole](https://github.com/AdityaSansole) · [Quick demo](DEMO.md) · [Evaluation](EVALUATION.md) · [Kubernetes lab](infrastructure/lab-runbook.md)
+[Aditya Sansole](https://github.com/AdityaSansole) · [Quick demo](docs/DEPLOYMENT.md#two-minute-walkthrough) · [Test results](docs/EVALUATION.md)
 
-Infra Triage turns logs, Kubernetes events and resource metrics into a suggested diagnosis, a documented next check and a case history filterable by source. It runs locally and leaves remediation to the engineer.
+Infra Triage turns logs, Kubernetes events and resource metrics into a suggested diagnosis, a documented next check and a case history you can filter by source. It runs locally and leaves remediation to the engineer.
 
 For example, an `OOMKilled` event tells you how a container stopped. To investigate why, the assistant points you to the previous memory peak, the configured limit and node pressure. When measurements are missing, it can suggest a relevant reference while keeping the case in review.
 
@@ -25,13 +25,17 @@ The application suggests a documentation check and keeps this case in review. Mi
 
 </details>
 
-## What the lab uncovered
+## Documentation
 
-A disposable kind cluster reproduced a crash loop, an image pull failure, an OOM kill, high CPU use, a Service connectivity failure, disk exhaustion and a permission denial. A healthy control and seven recovery checks completed the experiment. The Linux collectors also ran on the Debian systemd node.
-
-Only **2 of 8** reviewed trials had all required metrics. The other six illustrate a real support problem. A container that cannot start may have no CPU sample. A separate text classifier and a documentation match now suggest a check without filling in missing values. In offline TF-IDF replay, the assistant suggested the correct family for five of those cases and withheld a suggestion for the sixth. All six stayed in review.
-
-[Lab evidence](docs/lab-results.md) · [Reproduction steps](infrastructure/lab-runbook.md) · [Aggregate results](lab_results.json)
+| Guide | What you can learn |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | Follow a snapshot through the models, decision rules and database |
+| [API](docs/API.md) | Submit evidence and retrieve stored cases |
+| [Data pipeline](docs/DATA_PIPELINE.md) | Collect and prepare Linux and Kubernetes observations |
+| [RAG pipeline](docs/RAG_PIPELINE.md) | Compare TF-IDF with MiniLM and FAISS and enable local Qwen |
+| [Evaluation](docs/EVALUATION.md) | Inspect model scores, live trials, latency and limitations |
+| [Testing](docs/TESTING.md) | Run offline checks and reproduce the fault experiments |
+| [Deployment](docs/DEPLOYMENT.md) | Start Docker Compose or set up a disposable Kubernetes lab |
 
 ## Run locally
 
@@ -59,97 +63,9 @@ Open [dashboard](http://127.0.0.1:8501) or [API docs](http://127.0.0.1:8000/docs
 
 If using the existing interpreter with dependencies installed, simply use `python` for both launch commands. No external service is required for the keyword baseline. First use trains the small forests in memory.
 
-### Enable semantic search
+## What the lab uncovered
 
-Stop the API and set these variables in its terminal before restarting. The first download requires internet if the model is missing. Clear DOWNLOAD after caching. DENSE=0 selects TF-IDF. On low-memory machines run evaluation and the UI separately.
-
-```powershell
-$env:DENSE="1"
-$env:DOWNLOAD="1"
-$env:OMP_NUM_THREADS="2"
-.\.venv\Scripts\python evaluate.py
-.\.venv\Scripts\python -m uvicorn api:app
-```
-
-`evaluate.py` writes results_current.json and preserves the release snapshot. Set DENSE=1 to include both retrieval methods. The optional local generator uses Ollama on loopback. With Ollama running, run `ollama pull qwen2.5:1.5b` if absent and select **Draft with local Ollama**. Check every generated statement against the linked material. A failed or malformed response leaves the note available.
-
-## Collect a snapshot
-
-Use `python collect.py --details` on a systemd lab host. For a disposable Kubernetes context, try the following after deploying the [lab scenarios](kubernetes/scenarios.md).
-
-```powershell
-python collect.py --context kind-lab --namespace infra-triage-lab --pod triage-high-cpu --container app --auto-metrics
-```
-
-CPU and memory use the chosen container's usage divided by its configured limit. A missing limit, unavailable sample or value outside 0–100 produces an unknown measurement. Supply `--disk` only with a measured percentage. Add `--submit` to review the payload before storing it on the local API. The dashboard lists missing fields and may show a text-only suggestion for review. A real zero remains zero.
-
-Run `python lab.py cpu` to preview a bounded standalone JSON example without contacting Kubernetes. Run `python infrastructure/run_lab_scenarios.py validate` for the separate YAML suite with a healthy control. Use one lab variant at a time.
-
-## What happens inside
-
-```mermaid
-flowchart LR
-  A[Journal + psutil] --> C[Reviewed snapshot]
-  B[Pod status + logs + events + supplied metrics] --> C
-  C --> D[FastAPI validation and masking]
-  U[Streamlit or replay] --> D
-  D --> E[Combined or text-only Random Forest]
-  D --> F[Isolation Forest on complete rows]
-  D --> G[TF-IDF or MiniLM + FAISS]
-  N[Curated notes with source URLs] --> G
-  E --> H[Agreement and severity rules]
-  F --> H
-  G --> H
-  H --> I[Hypothesis or review]
-  I --> J[Optional Qwen draft on supported complete cases]
-  I --> K[(SQL case history)]
-  J --> K
-  K --> L[Dashboard and analysis]
-```
-
-### How the assistant makes a decision
-
-A Random Forest combines log text and numeric features. A separate Isolation Forest trained on healthy samples flags unusual resource use. The classifier and the top documentation match must agree before the assistant recommends a check. A missing metric switches the request to a text-only review path and disables anomaly scoring and draft generation.
-
-FastAPI stores each snapshot in the `cases` table with a generated ID, UTC ingestion time, evidence JSON and result JSON. Native mode uses SQLite. Docker Compose uses PostgreSQL. Repeated snapshots can belong to the same incident.
-
-## Measured results
-
-Windows CPU run with Python 3.13.15, scikit-learn 1.9.0, sentence-transformers 6.1.0 and FAISS 1.15.1. See [release benchmark](results_release.json). The following table uses synthetic labels and authored queries.
-
-| Measure | Observed | Interpretation |
-|---|---:|---|
-| Random Forest macro-F1 | 0.932 | 480 train rows, 160 test rows, 16 distinct held-out messages |
-| Most frequent baseline macro-F1 | 0.028 | Weak baseline on eight balanced classes |
-| High CPU recall | 10/20 | Investigate missed phrasing and overlap with healthy load |
-| Isolation Forest recall | 51/140 | Resource-only alerts miss many fault types |
-| False alarm rate | 2/20 | Very small healthy sample |
-| TF-IDF vs MiniLM top-1 hits | 11 vs 13 of 14 | Category match across 14 notes |
-| MiniLM top-3 hits | 14/14 | Tiny corpus |
-| Cases with a hypothesis | 110/160 | 110 matched the simulated class. This does not verify root cause |
-| Warm p50 / p95 | 135 / 373 ms | In-process dense triage excluding initialization, HTTP, SQL and generation |
-
-The generator encodes strong correlations. Repeated templates make these results optimistic. In a separate [HTTP evaluation](answers_release.json), local Qwen produced seven drafts with matching citation IDs. Six met the full review rubric. See [limitations and latency](EVALUATION.md). The project has no production accuracy or time-savings estimate.
-
-## Continuous integration
-
-The [GitHub Actions workflow](.github/workflows/ci.yml) checks the lab manifests, validates Docker Compose and runs the offline tests on Ubuntu with Python 3.12. It runs on pushes to main, pull requests and manual dispatch. The workflow skips the optional embedding dependencies and requires neither cluster credentials nor model downloads. [Separate benchmarks](EVALUATION.md) cover MiniLM, FAISS, local generation and live infrastructure.
-
-## Repository map
-
-| File | Purpose |
-|---|---|
-| data.py | Seeded simulation, message partitions and numeric features |
-| collect.py | One-shot host or Kubernetes collection with review |
-| engine.py, notes.tsv | ML, retrieval, original pipe-delimited notes, citation validation |
-| api.py, dashboard.py | HTTP routes, SQL storage and Streamlit review |
-| eda.py, analysis.sql | Descriptive analysis and PostgreSQL aggregation |
-| evaluate.py, results_release.json | Repeatable benchmark and recorded metrics |
-| test_system.py, test_dashboard.py | Collector-to-API integration, storage, split, fallback and UI tests |
-| test_engine.py, test_collect.py | Credential masking, draft validation and offline collector tests |
-| Dockerfile, compose.yaml | Tested PostgreSQL deployment with API and UI health checks |
-| verify_answers.py, check_fallback.py, pilot.py | HTTP generation tests, partial evidence replay and local human pilot |
-| infrastructure/, kubernetes/ | Lab setup, fault scenarios, evidence capture and recovery checks |
+Only two of eight Kubernetes trials had all required metrics. For the remaining six, the text-only fallback suggested the correct fault family five times and withheld one suggestion. All six stayed in review. [See the observations and limitations](docs/EVALUATION.md#linux-and-kubernetes-lab-results).
 
 ## Boundaries and attribution
 
