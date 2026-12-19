@@ -1,11 +1,14 @@
 """Guided investigation of a single incident, with history available separately."""
+from html import escape
 import os
 
 import httpx
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="Infra Triage", layout="centered")
+from triage.design import section, shell, snapshot
+
+st.set_page_config(page_title="Infra Triage", layout="wide", page_icon=":material/monitor_heart:")
 BASE = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
 EXAMPLES = {
     "My container ran out of memory": ("OOMKilled memory limit", 42, 98, 56, 3),
@@ -59,7 +62,7 @@ def measurements(item):
     for col, field, label in zip(st.columns(4), FIELDS, LABELS):
         value = item[field]
         suffix = "" if field == "restarts" else "%"
-        col.metric(label, "â€”" if value is None else f"{value:g}{suffix}", border=True)
+        col.metric(label, "—" if value is None else f"{value:g}{suffix}", border=True)
 
 
 def show_result(row):
@@ -80,16 +83,16 @@ def show_result(row):
                        if key != "restarts" and evidence[key] >= 95]
             if evidence["restarts"] >= 4:
                 reasons.append(f"{evidence['restarts']} restarts")
-            st.warning("Check soon â€” " + ", ".join(reasons) + ".")
+            st.warning("Check soon — " + ", ".join(reasons) + ".")
         st.caption("POSSIBLE EXPLANATION" if not missing else "CLUE FROM THE LOG")
         st.subheader(title)
         st.write("**What to do first**")
         st.write(step if "." not in doc["id"] else doc["check"])
-        st.link_button("Read the troubleshooting reference â†—", doc["url"])
+        st.link_button("Read the troubleshooting reference ↗", doc["url"])
         if result.get("draft"):
-            st.write("**Optional AI explanation â€¢ verify against the reference**")
+            st.write("**Optional AI explanation • verify against the reference**")
             st.text(result["draft"]["diagnosis"])
-            st.caption("Source ID Â· " + result["draft"]["citation"])
+            st.caption("Source ID · " + result["draft"]["citation"])
         if result.get("generation_error"):
             st.info("The local AI explanation was unavailable. You can still use the documented check.")
     else:
@@ -102,7 +105,7 @@ def show_result(row):
             st.write(doc["check"])
         vote = result.get("text_vote", result.get("vote"))
         if vote is not None:
-            st.caption(f"Model vote for the leading category â€¢ {vote:.0%}. This is not the probability that the cause is correct.")
+            st.caption(f"Model vote for the leading category • {vote:.0%}. This is not the probability that the cause is correct.")
         if result["anomaly"] is not None:
             st.write("Resource use looks unusual compared with training examples." if result["anomaly"]
                      else "Resource use was within the model's usual range. An error can still occur.")
@@ -113,7 +116,7 @@ def show_result(row):
 
 
 def history():
-    st.subheader("Past checks")
+    section("Past checks", "M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2")
     st.caption("Up to 200 recent submissions. Each row is a saved check. Several checks can describe the same problem.")
     refresh, demo = st.columns(2)
     refresh.button("Refresh", use_container_width=True)
@@ -130,15 +133,15 @@ def history():
     by_id = {row["id"]: row for row in rows}
     def label(uid):
         row = by_id[uid]
-        return f"#{uid}  Â·  {row['created_utc'][:16].replace('T', ' ')} UTC  Â·  {row['evidence']['message'][:60]}"
+        return f"#{uid}  ·  {row['created_utc'][:16].replace('T', ' ')} UTC  ·  {row['evidence']['message'][:60]}"
     uid = st.selectbox("Open a saved check", list(by_id), format_func=label)
     row = by_id[uid]
     measurements(row["evidence"])
     show_result(row)
     with st.expander("View trends and all saved checks"):
         df = pd.json_normalize(rows)
-        st.write(f"{len(df)} checks Â· {df['result.anomaly'].eq(True).sum()} unusual readings Â· "
-                 f"{df['result.severity'].eq('high').sum()} high priority Â· "
+        st.write(f"{len(df)} checks · {df['result.anomaly'].eq(True).sum()} unusual readings · "
+                 f"{df['result.severity'].eq('high').sum()} high priority · "
                  f"{df['result.severity'].eq('review').sum()} need review")
         metrics = df.set_index("id")[[f"evidence.{f}" for f in FIELDS[:3]]].sort_index()
         if metrics.notna().any().any():
@@ -155,56 +158,60 @@ def history():
 
 def investigate(example):
     if example:
-        name = st.selectbox("1. Choose a sample problem", list(EXAMPLES))
-        message, *values = EXAMPLES[name]
-        item = dict(source="synthetic", message=message, **dict(zip(FIELDS, values)))
-        st.caption("Sample error and readings â€¢ no connection to your computer or cluster")
-        st.code(message, language=None)
-        measurements(item)
-        if None in values:
-            st.caption("A dash means no measurement was available.")
+        left, right = st.columns([1.18, 1], gap="medium")
+        form = left.container(key="case")
+        with form:
+            section("Incident details", "M4 4h16v16H4zM8 9l3 3-3 3m5 0h3")
+            name = st.selectbox("Sample scenario", list(EXAMPLES))
+            message, *values = EXAMPLES[name]
+            item = dict(source="synthetic", message=message, **dict(zip(FIELDS, values)))
+            st.markdown(f'<div class="terminal"><span>&gt;_</span>{escape(message)}</div>', unsafe_allow_html=True)
+        with right.container(key="snapshot"):
+            snapshot(values)
     else:
-        message = st.text_area("1. Paste the error from your log", max_chars=4096,
-                               placeholder="For example, Permission denied opening file",
-                               help="Remove passwords, tokens and personal information before submitting.")
-        restarts = st.number_input("How many times did the service restart?", 0, 1000000, value=None,
-                                   placeholder="Enter 0 if it did not restart")
-        with st.expander("Add resource readings if you have them (optional)"):
-            st.caption("Use percentages from the time of the error. Leave unknown readings blank.")
-            metrics = [col.number_input(label + " (%)", 0.0, 100.0, value=None, placeholder="Unknown")
-                       for col, label in zip(st.columns(3), LABELS)]
-        item = dict(message=message.strip(), source="manual", restarts=restarts,
-                    **dict(zip(FIELDS, metrics)))
-    gen = False
-    if os.getenv("NO_OLLAMA") != "1" and None not in item.values():
-        with st.expander("Optional AI explanation"):
-            gen = st.checkbox("Use my local Ollama model", help="Requires Ollama and Qwen. This can take longer.")
-    st.caption("Each check saves the submitted text and readings locally. No changes are made to your system.")
-    if st.button("2. Check this example" if example else "2. Check my error", type="primary", use_container_width=True):
+        form = st.container(key="case")
+        with form:
+            section("Incident details", "M4 4h16v16H4zM8 9l3 3-3 3m5 0h3")
+            st.caption("Remove credentials and personal information before submitting.")
+            message = st.text_area("Error log", max_chars=4096, height=140,
+                                   placeholder="Paste the error and any nearby warnings here...")
+            restarts = st.number_input("Service restarts", 0, 1000000, value=None,
+                                       placeholder="Enter 0 if the service did not restart")
+            with st.expander("Add resource readings (optional)"):
+                st.caption("Enter percentages at the time of the error. Leave unknown values blank.")
+                metrics = [col.number_input(label + " (%)", 0.0, 100.0, value=None, placeholder="Unknown")
+                           for col, label in zip(st.columns(3), LABELS)]
+            item = dict(message=message.strip(), source="manual", restarts=restarts,
+                        **dict(zip(FIELDS, metrics)))
+    with form:
+        gen = False
+        if os.getenv("NO_OLLAMA") != "1" and None not in item.values():
+            gen = st.checkbox("Include an AI explanation", help="Uses local Ollama with Qwen. May take longer.")
+        submitted = st.button("Run diagnosis", icon=":material/troubleshoot:", type="primary", use_container_width=True)
+        st.caption("Checks are saved locally. Your system stays unchanged.")
+    if submitted:
         if not item["message"] or item["restarts"] is None:
-            st.error("Enter the error and the number of restarts. Use 0 only if there were no restarts.")
+            st.error("Enter the error text and restart count. Use 0 if there were no restarts.")
             return
-        with st.spinner("Checking the log and looking for a matching referenceâ€¦"):
+        with st.spinner("Checking the log and finding relevant documentation..."):
             row = request("POST", "/triage", json=item, params={"generate": gen})
         st.session_state.last_check = (item, gen, row)
     previous = st.session_state.get("last_check")
     if previous and previous[:2] == (item, gen):
-        st.divider()
-        show_result(previous[2])
+        with st.container(key="outcome"):
+            show_result(previous[2])
 
 
-st.markdown("<style>.stMainBlockContainer{max-width:900px;padding-top:3.5rem} h1,h2,h3{letter-spacing:-.025em}</style>", unsafe_allow_html=True)
-st.title("Infra Triage")
-st.write("Check a Linux or Kubernetes error, or open Live monitor to track laptop incidents.")
-mode = st.radio("Choose a task", ["Try an example", "Check my own log", "Past checks", "Live monitor", "Copilot"],
-                horizontal=True, label_visibility="collapsed")
-if mode == "Copilot":
-    from copilot.panel import render
-    render()
-elif mode == "Live monitor":
-    from triage.live_ui import render
-    render()
-elif mode == "Past checks":
-    history()
-else:
+mode = shell()
+if mode in ("Try an example", "Check my own log"):
     investigate(mode == "Try an example")
+else:
+    with st.container(key="page"):
+        if mode == "Copilot":
+            from copilot.panel import render
+            render()
+        elif mode == "Live monitor":
+            from triage.live_ui import render
+            render()
+        else:
+            history()

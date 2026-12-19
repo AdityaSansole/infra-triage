@@ -17,7 +17,7 @@ def controller():
 
 
 def render():
-    st.subheader("Live laptop monitor")
+    st.subheader("Device monitoring")
     if not host_access():
         return
     lock, state = controller()

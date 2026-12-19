@@ -7,7 +7,7 @@ from copilot.client import request
 
 
 def render():
-    st.subheader("Infrastructure copilot")
+    st.subheader("System overview")
     if not host_access():
         return
     st.caption("This view follows the background service. It has its own session, separate from Live monitor.")
