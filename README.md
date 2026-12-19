@@ -4,9 +4,9 @@
 
 **Linux and Kubernetes troubleshooting with machine learning and retrieval-augmented generation**
 
-[Aditya Sansole](https://github.com/AdityaSansole) Â· [Requirements](requirement.md) Â· [Quick demo](docs/DEPLOYMENT.md#two-minute-walkthrough) Â· [Test results](docs/EVALUATION.md)
+[Aditya Sansole](https://github.com/AdityaSansole) · [Requirements](requirement.md) · [Quick demo](docs/DEPLOYMENT.md#two-minute-walkthrough) · [Test results](docs/EVALUATION.md)
 
-Infra Triage turns logs, Kubernetes events and resource metrics into a suggested diagnosis, a documented next check and a case history you can filter by source. It runs locally and leaves remediation to the engineer.
+Infra Triage is an independent project by Aditya Sansole. It turns logs, Kubernetes events and resource metrics into a suggested diagnosis, a documented next check and a case history you can filter by source. It runs locally and leaves remediation to the engineer.
 
 For example, an `OOMKilled` event tells you how a container stopped. To investigate why, the assistant points you to the previous memory peak, the configured limit and node pressure. When measurements are missing, it can suggest a relevant reference while keeping the case in review.
 
@@ -106,7 +106,7 @@ Only two of eight Kubernetes trials had all required metrics. For the remaining 
 
 Local single-user use only. The service lacks authentication. Regex masking is incomplete. Use synthetic data or reviewed lab logs only. Keep raw logs, credentials, cluster configs and local databases out of Git. Never execute generated text. App timestamps record ingestion. Snapshot counts can include repeats.
 
-Aditya Sansole developed this project with implementation and testing assistance from Codex and Antigravity. Design references include [OpenShift Lightspeed](https://github.com/openshift/lightspeed-service) for documentation grounding, [K8sGPT](https://github.com/k8sgpt-ai/k8sgpt) for resource analysis and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) for evidence-driven investigation. [Loghub](https://github.com/logpai/loghub) is a candidate external dataset. No repository code or dataset was copied. The fourteen notes are original summaries and suggested checks. [Each links to its public reference](triage/notes.tsv). Review upstream licenses before redistributing documentation, models or logs.
+Codex and Antigravity assisted with implementation and testing. Design references include [K8sGPT](https://github.com/k8sgpt-ai/k8sgpt) for resource analysis and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) for evidence-driven investigation. [Loghub](https://github.com/logpai/loghub) is a candidate external dataset. No repository code or dataset was copied. The fourteen notes are original summaries and suggested checks. [Each links to its public reference](triage/notes.tsv). Review upstream licenses before redistributing documentation, models or logs.
 
 ## Live infrastructure copilot
 
